@@ -8,6 +8,7 @@ import {
 import api, { getActiveTenantId } from '../../api/client';
 import StatCard from '../../components/common/StatCard';
 import { fmt, todayLabel } from '../../utils/format';
+import { readStoredJson } from '../../utils/storage';
 
 function WidgetPanel({ title, to, children, empty }) {
   return (
@@ -52,7 +53,7 @@ export default function Dashboard() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [tenantId, setTenantId] = useState(() => getActiveTenantId());
-  const user = JSON.parse(localStorage.getItem('credentialing_user') || '{}');
+  const user = readStoredJson('credentialing_user', {});
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
 
@@ -166,7 +167,8 @@ export default function Dashboard() {
       <div className="dash-section-head">
         <h3>Queues & activity</h3>
       </div>
-      <div className="dashboard-grid">
+      <div className="dashboard-grid dash-activity-grid">
+        <div className="dash-activity-column">
         <WidgetPanel title="Open credentialing cases" to="/cases" empty={!openCases.length}>
           {openCases.map((c) => {
             const p = c.provider;
@@ -179,23 +181,6 @@ export default function Dashboard() {
                 title={c.caseNumber || name}
                 meta={[name, c.practice?.name].filter(Boolean).join(' · ')}
                 date={fmt(c.dueAt)}
-              />
-            );
-          })}
-        </WidgetPanel>
-
-        <WidgetPanel title="Open enrollments" to="/enrollments" empty={!openEnrollments.length}>
-          {openEnrollments.map((e) => {
-            const p = e.provider;
-            const name = p ? `${p.firstName || ''} ${p.lastName || ''}`.trim() : e.applicationNo;
-            return (
-              <QueueRow
-                key={e.id}
-                to={`/enrollments?q=${encodeURIComponent(e.applicationNo || '')}`}
-                icon={ClipboardCheck}
-                title={e.applicationNo || name}
-                meta={[name, e.payerPlan?.payer?.name].filter(Boolean).join(' · ')}
-                date={fmt(e.nextFollowUpAt)}
               />
             );
           })}
@@ -214,19 +199,6 @@ export default function Dashboard() {
           ))}
         </WidgetPanel>
 
-        <WidgetPanel title="Upcoming follow-ups" to="/enrollments" empty={!upcomingFollowUps.length}>
-          {upcomingFollowUps.map((e) => (
-            <QueueRow
-              key={e.id}
-              to={`/enrollments?q=${encodeURIComponent(e.applicationNo || '')}`}
-              icon={CalendarClock}
-              title={e.applicationNo}
-              meta={e.status?.replaceAll('_', ' ')}
-              date={fmt(e.nextFollowUpAt)}
-            />
-          ))}
-        </WidgetPanel>
-
         <WidgetPanel title="Expiring credentials" to="/credentials" empty={!expiringList.length}>
           {expiringList.map((d) => (
             <QueueRow
@@ -236,6 +208,50 @@ export default function Dashboard() {
               title={d.title}
               meta={d.type}
               date={fmt(d.expiresAt)}
+            />
+          ))}
+        </WidgetPanel>
+
+        <WidgetPanel title="Birthdays today" to="/providers" empty={!birthdays.length}>
+          {birthdays.map((p) => (
+            <QueueRow
+              key={p.id}
+              to={`/providers?q=${encodeURIComponent(p.name || '')}`}
+              icon={Cake}
+              title={p.name}
+              meta="Provider birthday"
+              badge="teal"
+            />
+          ))}
+        </WidgetPanel>
+        </div>
+        <div className="dash-activity-column">
+        <WidgetPanel title="Open enrollments" to="/enrollments" empty={!openEnrollments.length}>
+          {openEnrollments.map((e) => {
+            const p = e.provider;
+            const name = p ? `${p.firstName || ''} ${p.lastName || ''}`.trim() : e.applicationNo;
+            return (
+              <QueueRow
+                key={e.id}
+                to={`/enrollments?q=${encodeURIComponent(e.applicationNo || '')}`}
+                icon={ClipboardCheck}
+                title={e.applicationNo || name}
+                meta={[name, e.payerPlan?.payer?.name].filter(Boolean).join(' · ')}
+                date={fmt(e.nextFollowUpAt)}
+              />
+            );
+          })}
+        </WidgetPanel>
+
+        <WidgetPanel title="Upcoming follow-ups" to="/enrollments" empty={!upcomingFollowUps.length}>
+          {upcomingFollowUps.map((e) => (
+            <QueueRow
+              key={e.id}
+              to={`/enrollments?q=${encodeURIComponent(e.applicationNo || '')}`}
+              icon={CalendarClock}
+              title={e.applicationNo}
+              meta={e.status?.replaceAll('_', ' ')}
+              date={fmt(e.nextFollowUpAt)}
             />
           ))}
         </WidgetPanel>
@@ -253,19 +269,6 @@ export default function Dashboard() {
           ))}
         </WidgetPanel>
 
-        <WidgetPanel title="Birthdays today" to="/providers" empty={!birthdays.length}>
-          {birthdays.map((p) => (
-            <QueueRow
-              key={p.id}
-              to={`/providers?q=${encodeURIComponent(p.name || '')}`}
-              icon={Cake}
-              title={p.name}
-              meta="Provider birthday"
-              badge="teal"
-            />
-          ))}
-        </WidgetPanel>
-
         <WidgetPanel title="Anniversaries today" to="/organizations" empty={!anniversaries.length}>
           {anniversaries.map((o) => (
             <QueueRow
@@ -278,6 +281,7 @@ export default function Dashboard() {
             />
           ))}
         </WidgetPanel>
+        </div>
       </div>
     </div>
   );

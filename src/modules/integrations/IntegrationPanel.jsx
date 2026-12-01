@@ -126,7 +126,7 @@ export default function IntegrationPanel({
     : [];
 
   return (
-    <section style={{ marginTop: 20 }}>
+    <section className="integration-panel" style={{ marginTop: 20 }}>
       <div className="section-head">
         <h3 style={{ margin: 0 }}>External integrations</h3>
         <p className="muted" style={{ margin: '4px 0 0' }}>
@@ -148,8 +148,8 @@ export default function IntegrationPanel({
       </label>
 
       {selected && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, margin: '12px 0' }}>
-          <div>
+        <div className="integration-summary-grid">
+          <div className="integration-summary-details">
             <div><b>{selected.displayName}</b></div>
             <div className="muted">Status <StatusBadge value={selected.status} /> — {statusLabel(selected.status)}</div>
             <div className="muted">Mode {selected.connectionMode}</div>
@@ -166,9 +166,9 @@ export default function IntegrationPanel({
               <div>Manual portal only — not an API connection</div>
             ) : null}
           </div>
-          <div>
+          <div className="integration-capabilities">
             <b>Capabilities</b>
-            <ul className="muted" style={{ margin: 0, paddingLeft: 18 }}>
+            <ul className="muted integration-capabilities-list" style={{ margin: 0, paddingLeft: 18 }}>
               {caps.slice(0, 8).map(([name, meta]) => (
                 <li key={name}>{name}: {meta?.status || '—'}</li>
               ))}
@@ -219,7 +219,7 @@ export default function IntegrationPanel({
             Opens a recorded staff action only. Does not mark the enrollment submitted or approved.
             Use Phase 4C submission confirmation for actual send attestation.
           </p>
-          <div style={{ display: 'grid', gap: 8, maxWidth: 640 }}>
+          <div className="integration-manual-form">
             <input
               placeholder="Action summary"
               value={manualSummary}

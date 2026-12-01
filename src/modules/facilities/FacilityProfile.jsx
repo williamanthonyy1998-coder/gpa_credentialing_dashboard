@@ -1,7 +1,9 @@
+import { showToast } from '../../utils/toast';
+import { copyText } from '../../utils/clipboard';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  Activity, Bell, Clock, Eye, FileText, FolderOpen, Link2, Pencil, Plus, Search, Settings, Share2, Trash2, X
+  Activity, Bell, Clock, Eye, FileText, FolderOpen, Mail, Pencil, Plus, Search, Settings, Share2, Trash2, X
 } from 'lucide-react';
 import api from '../../api/client';
 import DirectoryProfileShell from '../../components/layout/DirectoryProfileShell';
@@ -321,7 +323,7 @@ export default function FacilityProfile() {
       onStepChange={setStep}
       rightMode="facility"
       attention={attention}
-      onRequestInfo={() => alert('Request facility info — notification workflow will deliver this in Phase 7.')}
+      onRequestInfo={() => showToast('Request Information is not connected to a notification workflow yet.', 'warning')}
       quickActions={[
         {
           key: 'w9',
@@ -340,7 +342,10 @@ export default function FacilityProfile() {
           key: 'share',
           label: 'Share',
           icon: Share2,
-          onClick: () => { navigator.clipboard?.writeText(window.location.href); alert('Facility profile link copied.'); }
+          onClick: async () => {
+            try { await copyText(window.location.href); showToast('Facility profile link copied.'); }
+            catch { showToast('Unable to copy the link. Please copy the URL from your browser.', 'error'); }
+          }
         },
         {
           key: 'alerts',
@@ -518,7 +523,7 @@ export default function FacilityProfile() {
                     <td data-label="Email"><span className="cell-clip" title={c.email || '—'}>{c.email || '—'}</span></td>
                     <td className="col-actions" data-label="Actions">
                       <RowActions>
-                        <IconButton icon={Link2} label="Link contact" tone="view" />
+                        <IconButton icon={Mail} label="Email contact" tone="view" disabled={!c.email} onClick={() => { window.location.href = `mailto:${encodeURIComponent(c.email)}`; }} />
                         <IconButton icon={Trash2} label="Delete contact" tone="delete" onClick={() => deleteContact(c.id)} />
                       </RowActions>
                     </td>
@@ -535,9 +540,9 @@ export default function FacilityProfile() {
 
       {editModal && (
         <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && setEditModal(null)}>
-          <div className="record-modal">
+          <div className={`record-modal${editModal === 'timings' ? ' timings-edit-modal' : ''}`}>
             <div className="modal-heading">
-              <div><span className="eyebrow">EDIT</span><h2>{String(editModal)}</h2></div>
+              <div><span className="eyebrow">EDIT</span><h2>{editModal === 'timings' ? 'Weekly timings' : String(editModal)}</h2></div>
               <button type="button" className="icon-button" onClick={() => setEditModal(null)}><X size={20} /></button>
             </div>
             {editModal === 'basic' && (
@@ -663,7 +668,7 @@ function BasicFacilityForm({ detail, practices, onSave, saving, defaults = {} })
       <label>Fax<input value={form.fax} onChange={e => setForm({ ...form, fax: e.target.value })} /></label>
       <label className="span-2">Email<input value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></label>
       <div className="modal-footer" style={{ gridColumn: '1 / -1' }}>
-        <button className="primary" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+        <button type="submit" className="primary" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
       </div>
     </form>
   );
@@ -692,7 +697,7 @@ function AddressFacilityForm({ addr, detail, onSave }) {
       <label>Phone<input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></label>
       <label>Fax<input value={form.fax} onChange={e => setForm({ ...form, fax: e.target.value })} /></label>
       <label className="span-2">Email<input value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></label>
-      <div className="modal-footer" style={{ gridColumn: '1 / -1' }}><button className="primary">Save</button></div>
+      <div className="modal-footer" style={{ gridColumn: '1 / -1' }}><button type="submit" className="primary">Save</button></div>
     </form>
   );
 }
@@ -703,27 +708,27 @@ function TimingsForm({ schedule, onSave }) {
     setSched(prev => ({ ...prev, [day]: { ...prev[day], ...patch } }));
   }
   return (
-    <form style={{ padding: 16 }} onSubmit={e => { e.preventDefault(); onSave(sched); }}>
-      <div className="schedule-grid">
+    <form className="timings-edit-form" onSubmit={e => { e.preventDefault(); onSave(sched); }}>
+      <div className="schedule-grid timings-edit-grid">
         {DAYS.map(day => {
           const d = sched[day] || defaultDay();
           return (
-            <div className="schedule-row" key={day}>
-              <label className="schedule-day">
+            <div className={`schedule-row timings-edit-row ${d.open ? 'is-open' : 'is-closed'}`} key={day}>
+              <label className="schedule-day timings-edit-day">
                 <input type="checkbox" checked={!!d.open} onChange={e => setDay(day, { open: e.target.checked })} />
                 <b>{day}</b>
               </label>
               {d.open ? (
-                <div className="schedule-fields">
+                <div className="schedule-fields timings-edit-fields">
                   <label>Start<input type="time" value={d.startTime || ''} onChange={e => setDay(day, { startTime: e.target.value })} /></label>
                   <label>End<input type="time" value={d.endTime || ''} onChange={e => setDay(day, { endTime: e.target.value })} /></label>
                 </div>
-              ) : <span className="muted">Closed</span>}
+              ) : <span className="timings-closed-label">Closed</span>}
             </div>
           );
         })}
       </div>
-      <div className="modal-footer"><button className="primary">Save timings</button></div>
+      <div className="modal-footer"><button type="submit" className="primary">Save timings</button></div>
     </form>
   );
 }
@@ -742,7 +747,7 @@ function ContactForm({ kind, onSave }) {
       )}
       <label>Email<input value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></label>
       <label>Phone<input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></label>
-      <div className="modal-footer" style={{ gridColumn: '1 / -1' }}><button className="primary">Add contact</button></div>
+      <div className="modal-footer" style={{ gridColumn: '1 / -1' }}><button type="submit" className="primary">Add contact</button></div>
     </form>
   );
 }

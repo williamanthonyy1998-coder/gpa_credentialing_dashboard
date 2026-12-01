@@ -1,3 +1,5 @@
+import { showToast } from '../../utils/toast';
+import { copyText } from '../../utils/clipboard';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -233,7 +235,7 @@ export default function PracticeProfile() {
       selectedOwnerId={currentOwner?.id}
       onSelectOwner={(o) => { setOwnerIndex(Math.max(0, owners.findIndex(x => x.id === o.id))); setStep('owners'); }}
       onAddOwner={() => { setStep('owners'); setEditModal('owner'); }}
-      onRequestInfo={() => alert('Request practice info — notification workflow will deliver this in Phase 7.')}
+      onRequestInfo={() => showToast('Request Information is not connected to a notification workflow yet.', 'warning')}
       quickActions={[
         { key: 'intent', label: 'Intent Letter', icon: FileText, onClick: () => nav('/credentials') },
         { key: 'roster', label: 'Roster', icon: Users, onClick: () => nav('/providers') },
@@ -266,7 +268,10 @@ export default function PracticeProfile() {
           key: 'share',
           label: 'Share',
           icon: Share2,
-          onClick: () => { navigator.clipboard?.writeText(window.location.href); alert('Practice profile link copied.'); }
+          onClick: async () => {
+            try { await copyText(window.location.href); showToast('Practice profile link copied.'); }
+            catch { showToast('Unable to copy the link. Please copy the URL from your browser.', 'error'); }
+          }
         }
       ]}
       stepIndex={stepIndex}
@@ -406,7 +411,8 @@ export default function PracticeProfile() {
 
       {editModal && (
         <EditModal
-          title={typeof editModal === 'object' ? 'Edit Owner' : `Edit ${editModal}`}
+          title={typeof editModal === 'object' ? 'Edit Owner' : editModal === 'basic' ? 'Edit Basic' : `Edit ${editModal}`}
+          className={editModal === 'basic' ? 'practice-basic-edit-modal' : ''}
           onClose={() => setEditModal(null)}
           saving={saving}
         >
@@ -483,9 +489,9 @@ function SectionHead({ title, onEdit, onDelete }) {
   );
 }
 
-function EditModal({ title, children, onClose, saving }) {
+function EditModal({ title, children, onClose, saving, className = '' }) {
   return (
-    <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && onClose()}>
+    <div className={`modal-backdrop ${className}`.trim()} onMouseDown={e => e.target === e.currentTarget && onClose()}>
       <div className="record-modal">
         <div className="modal-heading">
           <div><span className="eyebrow">EDIT</span><h2>{title}</h2></div>

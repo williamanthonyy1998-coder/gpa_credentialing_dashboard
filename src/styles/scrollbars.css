@@ -258,3 +258,20 @@
     --_sb-track: var(--scrollbar-track);
   }
 }
+
+
+/* Hide scrollbar chrome throughout the app while preserving native scrolling.
+   Applied globally so nested panels, drawers, modals and page content all behave consistently. */
+* {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+*::-webkit-scrollbar,
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-thumb,
+*::-webkit-scrollbar-corner {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}

@@ -134,7 +134,7 @@ export default function RevalidationOpsPage() {
                 <td>{row.revalidationType}</td>
                 <td><StatusBadge value={row.status} /></td>
                 <td>{row.dueDate ? new Date(row.dueDate).toLocaleDateString() : '—'}</td>
-                <td style={{ color: row.overdue ? '#b42318' : undefined }}>
+                <td className={row.overdue ? 'revalidation-days-overdue' : undefined}>
                   {row.daysRemaining ?? '—'}
                 </td>
                 <td>{row.assignedTo?.name || '—'}</td>

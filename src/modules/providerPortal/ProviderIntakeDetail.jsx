@@ -23,6 +23,7 @@ export default function ProviderIntakeDetail() {
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [downloadingDocumentId, setDownloadingDocumentId] = useState(null);
   const [section, setSection] = useState('identity');
 
   async function load() {
@@ -69,15 +70,22 @@ export default function ProviderIntakeDetail() {
   async function submit() {
     setSaving(true);
     setError('');
+    setMessage('');
     try {
-      await saveDraft();
-      const row = (await api.post(`/provider-portal/intakes/${id}/submit`)).data;
-      setIntake((prev) => ({ ...prev, ...row }));
+      // Persist the latest form state before submission. If saving fails, do not
+      // submit a stale draft to the reviewer.
+      const saved = (await api.patch(`/provider-portal/intakes/${id}/draft`, {
+        payload: { provider: form }
+      })).data;
+      setIntake((prev) => ({ ...prev, ...saved }));
+      const submitted = (await api.post(`/provider-portal/intakes/${id}/submit`)).data;
+      setIntake((prev) => ({ ...prev, ...submitted }));
       setMessage('Intake submitted for review');
       await load();
     } catch (e) {
-      setError(e.response?.data?.error || 'Could not submit');
-      if (e.response?.data?.missing) setError(`Missing: ${e.response.data.missing.join(', ')}`);
+      setError(e.response?.data?.missing
+        ? `Missing: ${e.response.data.missing.join(', ')}`
+        : e.response?.data?.error || 'Could not submit');
     } finally {
       setSaving(false);
     }
@@ -86,6 +94,11 @@ export default function ProviderIntakeDetail() {
   async function uploadFile(e) {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 20 * 1024 * 1024) {
+      setError('The selected file exceeds the 20 MB upload limit.');
+      e.target.value = '';
+      return;
+    }
     setUploading(true);
     setError('');
     try {
@@ -109,6 +122,28 @@ export default function ProviderIntakeDetail() {
     }
   }
 
+
+  async function downloadDocument(documentRecord) {
+    setDownloadingDocumentId(documentRecord.id);
+    setError('');
+    try {
+      const response = await api.get(`/provider-portal/documents/${documentRecord.id}/file`, { responseType: 'blob' });
+      const url = URL.createObjectURL(response.data);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = documentRecord.originalName || documentRecord.title || 'supporting-document';
+      anchor.style.display = 'none';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      setError(e.response?.data?.error || 'Could not download this document.');
+    } finally {
+      setDownloadingDocumentId(null);
+    }
+  }
+
   function setProvider(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
   }
@@ -127,7 +162,7 @@ export default function ProviderIntakeDetail() {
         ]}
       />
       {error && <div className="error banner">{error}</div>}
-      {message && <div className="banner" style={{ background: '#eef8f1', padding: 12 }}>{message}</div>}
+      {message && <div className="banner banner-success" style={{ padding: 12 }} >{message}</div>}
       {intake && (
         <>
           <p>
@@ -135,7 +170,7 @@ export default function ProviderIntakeDetail() {
             {intake.lastSavedAt && <span className="muted"> · Last saved {new Date(intake.lastSavedAt).toLocaleString()}</span>}
           </p>
           {intake.reviewerComments && (
-            <div className="banner" style={{ background: '#fff8e8', padding: 12, marginBottom: 12 }}>
+            <div className="banner banner-warning" style={{ padding: 12, marginBottom: 12 }}>
               Reviewer comments: {intake.reviewerComments}
             </div>
           )}
@@ -258,16 +293,12 @@ export default function ProviderIntakeDetail() {
                   <li key={d.id}>
                     {d.title} — {d.securityStatus}
                     {d.securityStatus === 'AVAILABLE' ? (
-                      <> · <a href="#" onClick={async (e) => {
-                        e.preventDefault();
-                        const r = await api.get(`/provider-portal/documents/${d.id}/file`, { responseType: 'blob' });
-                        const url = URL.createObjectURL(r.data);
-                        const a = document.createElement('a');
-                        a.href = url;
-                        a.download = d.originalName || d.title;
-                        a.click();
-                        URL.revokeObjectURL(url);
-                      }}>Download</a></>
+                      <> · <button
+                        type="button"
+                        className="provider-document-download"
+                        disabled={downloadingDocumentId === d.id}
+                        onClick={() => downloadDocument(d)}
+                      >{downloadingDocumentId === d.id ? 'Downloading…' : 'Download'}</button></>
                     ) : (
                       <span className="muted"> · Download unavailable until security release</span>
                     )}

@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 
 import { logoutSession } from '../../api/client';
+import { readStoredJson } from '../../utils/storage';
 
 const GPA_ITEMS = [
   {
@@ -104,7 +105,7 @@ export default function IconRail() {
   const location = useLocation();
   const nav = useNavigate();
   const path = location.pathname;
-  const user = useMemo(() => JSON.parse(localStorage.getItem('credentialing_user') || '{}'), [path]);
+  const user = useMemo(() => readStoredJson('credentialing_user', {}), [path]);
   const isClient = user.role === 'CLIENT_USER';
   const isProvider = user.role === 'EXTERNAL_PROVIDER';
   const items = useMemo(() => {

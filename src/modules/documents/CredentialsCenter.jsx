@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Ban, Download, Eye, FileText, Pencil, Plus, RefreshCw, Trash2, Upload, X } from 'lucide-react';
 import api from '../../api/client';
 import PageHeader from '../../components/common/PageHeader';
 import StatusBadge from '../../components/common/StatusBadge';
 import IconButton, { MoreActions, RowActions } from '../../components/common/IconButton';
+import Modal from '../../components/common/Modal';
 import { fmt } from '../../utils/format';
 
 export default function CredentialsCenter() {
@@ -19,6 +20,7 @@ export default function CredentialsCenter() {
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [filters, setFilters] = useState({ organizationId: '', facilityId: '', q: '' });
+  const loadSequence = useRef(0);
 
   async function loadMeta() {
     const [cats, o, f] = await Promise.all([
@@ -33,6 +35,7 @@ export default function CredentialsCenter() {
   }
 
   async function load() {
+    const requestId = ++loadSequence.current;
     setLoading(true);
     setError('');
     try {
@@ -41,7 +44,7 @@ export default function CredentialsCenter() {
         limit: 100,
         ...(filters.organizationId ? { organizationId: filters.organizationId } : {}),
         ...(filters.facilityId ? { facilityId: filters.facilityId } : {}),
-        ...(filters.q ? { q: filters.q } : {})
+        ...(filters.q.trim() ? { q: filters.q.trim() } : {})
       };
       const [list, attn] = await Promise.all([
         api.get('/credentials', { params }),
@@ -52,12 +55,15 @@ export default function CredentialsCenter() {
           }
         })
       ]);
-      setRows(list.data);
-      setAttention(attn.data);
+      if (requestId !== loadSequence.current) return;
+      setRows(Array.isArray(list.data) ? list.data : []);
+      setAttention(attn.data || { counts: {}, expiringSoon: [], expired: [], missingRequired: [] });
     } catch (e) {
-      setError(e.response?.data?.error || 'Could not load credentials.');
+      if (requestId === loadSequence.current) {
+        setError(e.response?.data?.error || 'Could not load credentials.');
+      }
     } finally {
-      setLoading(false);
+      if (requestId === loadSequence.current) setLoading(false);
     }
   }
 
@@ -65,7 +71,11 @@ export default function CredentialsCenter() {
     loadMeta().catch(e => setError(e.response?.data?.error || 'Could not load credential categories.'));
   }, []);
 
-  useEffect(() => { load(); }, [category, filters.organizationId, filters.facilityId]);
+  useEffect(() => {
+    const delay = filters.q.trim() ? 300 : 0;
+    const timer = window.setTimeout(() => load(), delay);
+    return () => window.clearTimeout(timer);
+  }, [category, filters.organizationId, filters.facilityId, filters.q]);
 
   async function save(e) {
     e.preventDefault();
@@ -123,8 +133,11 @@ export default function CredentialsCenter() {
       const a = document.createElement('a');
       a.href = url;
       a.download = row.originalName || row.title || 'document';
+      a.style.display = 'none';
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {
       setError(e.response?.data?.error || 'Download failed.');
     }
@@ -150,7 +163,7 @@ export default function CredentialsCenter() {
           { label: 'Credentials' }
         ]}
         back={{ label: 'Back', fallbackHref: null, autoLabel: true, hideIfNoTarget: true, listKey: 'credentials' }}
-        actions={<button className="secondary" onClick={load}><RefreshCw size={15} /> Refresh</button>}
+        actions={<button type="button" className="secondary" onClick={load}><RefreshCw size={15} /> Refresh</button>}
       />
       {error && <div className="error banner">{error}</div>}
 
@@ -169,6 +182,7 @@ export default function CredentialsCenter() {
                 key={c.key}
                 type="button"
                 className={`cred-cat ${category === c.key ? 'active' : ''}`}
+                aria-pressed={category === c.key}
                 onClick={() => setCategory(c.key)}
               >
                 <FileText size={16} />
@@ -181,15 +195,15 @@ export default function CredentialsCenter() {
         <section className="panel table-panel">
           <div className="table-toolbar cred-toolbar">
             <div className="cred-filters">
-              <select value={filters.organizationId} onChange={e => setFilters(f => ({ ...f, organizationId: e.target.value }))}>
+              <select aria-label="Filter by organization" value={filters.organizationId} onChange={e => setFilters(f => ({ ...f, organizationId: e.target.value }))}>
                 <option value="">All organizations</option>
                 {orgs.map(o => <option key={o.id} value={o.id}>{o.legalName}</option>)}
               </select>
-              <select value={filters.facilityId} onChange={e => setFilters(f => ({ ...f, facilityId: e.target.value }))}>
+              <select aria-label="Filter by facility" value={filters.facilityId} onChange={e => setFilters(f => ({ ...f, facilityId: e.target.value }))}>
                 <option value="">All facilities</option>
                 {facilities.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
               </select>
-              <input placeholder="Search credential" value={filters.q} onChange={e => setFilters(f => ({ ...f, q: e.target.value }))} onKeyDown={e => e.key === 'Enter' && load()} />
+              <input type="search" aria-label="Search credentials" placeholder="Search credential" value={filters.q} onChange={e => setFilters(f => ({ ...f, q: e.target.value }))} onKeyDown={e => e.key === 'Enter' && load()} />
             </div>
             <button
               type="button"
@@ -201,8 +215,8 @@ export default function CredentialsCenter() {
               <Plus size={15} /> Add new
             </button>
           </div>
-          <div className="table-scroll table-cards">
-            <table>
+          <div className="table-scroll table-cards cred-table-scroll">
+            <table className="cred-table">
               <thead>
                 <tr>
                   <th>Credential Name</th>
@@ -251,7 +265,7 @@ export default function CredentialsCenter() {
                             hidden
                             type="file"
                             accept={category === 'other' || row.category === 'other' || category === 'agreements' || row.category === 'agreements' || category === 'irs' || row.category === 'irs' ? '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png' : '.pdf,.jpg,.jpeg,.png,.doc,.docx,.xlsx'}
-                            onChange={e => upload(row, e.target.files?.[0])}
+                            onChange={e => { const file = e.target.files?.[0]; if (file) upload(row, file); e.target.value = ''; }}
                           />
                         </IconButton>
                         <IconButton icon={Pencil} label="Edit" tone="edit" onClick={() => { setEditing(row); setModal(true); }} />
@@ -298,52 +312,52 @@ export default function CredentialsCenter() {
       </div>
 
       {modal && (
-        <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && setModal(false)}>
-          <form className="record-modal" onSubmit={save}>
-            <div className="modal-heading">
-              <div>
-                <span className="eyebrow">{editing ? 'UPDATE CREDENTIAL' : 'NEW CREDENTIAL'}</span>
-                <h2>{editing ? 'Edit credential' : 'Add credential'}</h2>
-              </div>
-              <button type="button" className="icon-button" onClick={() => setModal(false)}><X size={20} /></button>
-            </div>
-            <div className="form-grid">
-              <label>Credential Name<input name="title" required defaultValue={editing?.title || ''} /></label>
-              <label>Type / Document Type<input name="type" required defaultValue={editing?.type || ''} /></label>
-              <label>Issued At<input type="date" name="issuedAt" defaultValue={editing?.issuedAt ? String(editing.issuedAt).slice(0, 10) : ''} /></label>
-              <label>Expiration Date<input type="date" name="expiresAt" defaultValue={editing?.expiresAt ? String(editing.expiresAt).slice(0, 10) : ''} /></label>
-              <label>Warning Days
-                <select name="warningDays" defaultValue={editing?.warningDays || 30}>
-                  <option value={30}>30 Days</option>
-                  <option value={60}>60 Days</option>
-                  <option value={90}>90 Days</option>
-                  <option value={120}>120 Days</option>
-                </select>
-              </label>
-              <label>Organization
-                <select name="organizationId" defaultValue={editing?.organizationId || filters.organizationId || ''}>
-                  <option value="">Optional…</option>
-                  {orgs.map(o => <option key={o.id} value={o.id}>{o.legalName}</option>)}
-                </select>
-              </label>
-              <label>Facility
-                <select name="facilityId" defaultValue={editing?.facilityId || filters.facilityId || ''}>
-                  <option value="">Optional…</option>
-                  {facilities.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
-                </select>
-              </label>
-              <label className="span-2">Notes<textarea name="notes" rows="3" defaultValue={editing?.notes || ''} /></label>
-              <label><span><input type="checkbox" name="required" defaultChecked={editing?.required || false} /> Required</span></label>
-              <label><span><input type="checkbox" name="reportingRequired" defaultChecked={editing?.reportingRequired || false} /> Reporting requirement</span></label>
-              <label><span><input type="checkbox" name="ignored" defaultChecked={editing?.ignored || false} /> Ignore (exclude from missing required)</span></label>
-            </div>
-            <div className="modal-footer">
+        <Modal
+          wide
+          eyebrow={editing ? 'UPDATE CREDENTIAL' : 'NEW CREDENTIAL'}
+          title={editing ? 'Edit credential' : 'Add credential'}
+          onClose={() => setModal(false)}
+          footer={(
+            <>
               <span className="muted">Files upload after the credential record is created.</span>
               <button type="button" className="secondary" onClick={() => setModal(false)}>Cancel</button>
-              <button className="primary" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
-            </div>
+              <button type="submit" form="credential-record-form" className="primary" disabled={saving}>
+                {saving ? 'Saving…' : 'Save'}
+              </button>
+            </>
+          )}
+        >
+          <form id="credential-record-form" className="form-grid" onSubmit={save}>
+            <label>Credential Name<input name="title" required defaultValue={editing?.title || ''} /></label>
+            <label>Type / Document Type<input name="type" required defaultValue={editing?.type || ''} /></label>
+            <label>Issued At<input type="date" name="issuedAt" defaultValue={editing?.issuedAt ? String(editing.issuedAt).slice(0, 10) : ''} /></label>
+            <label>Expiration Date<input type="date" name="expiresAt" defaultValue={editing?.expiresAt ? String(editing.expiresAt).slice(0, 10) : ''} /></label>
+            <label>Warning Days
+              <select name="warningDays" defaultValue={editing?.warningDays || 30}>
+                <option value={30}>30 Days</option>
+                <option value={60}>60 Days</option>
+                <option value={90}>90 Days</option>
+                <option value={120}>120 Days</option>
+              </select>
+            </label>
+            <label>Organization
+              <select name="organizationId" defaultValue={editing?.organizationId || filters.organizationId || ''}>
+                <option value="">Optional…</option>
+                {orgs.map(o => <option key={o.id} value={o.id}>{o.legalName}</option>)}
+              </select>
+            </label>
+            <label>Facility
+              <select name="facilityId" defaultValue={editing?.facilityId || filters.facilityId || ''}>
+                <option value="">Optional…</option>
+                {facilities.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+              </select>
+            </label>
+            <label className="span-2">Notes<textarea name="notes" rows="3" defaultValue={editing?.notes || ''} /></label>
+            <label><span><input type="checkbox" name="required" defaultChecked={editing?.required || false} /> Required</span></label>
+            <label><span><input type="checkbox" name="reportingRequired" defaultChecked={editing?.reportingRequired || false} /> Reporting requirement</span></label>
+            <label><span><input type="checkbox" name="ignored" defaultChecked={editing?.ignored || false} /> Ignore (exclude from missing required)</span></label>
           </form>
-        </div>
+        </Modal>
       )}
     </div>
   );

@@ -68,7 +68,7 @@ export default function PortalUsers() {
       />
       {error && <div className="error banner">{error}</div>}
       {inviteResult?.acceptanceUrl && (
-        <div className="banner" style={{ background: '#f3f7fb', padding: 12, marginBottom: 12 }}>
+        <div className="banner banner-info" style={{ padding: 12, marginBottom: 12 }}>
           Share this one-time link if email delivery is unavailable:
           <div style={{ wordBreak: 'break-all' }}>{inviteResult.acceptanceUrl}</div>
         </div>
@@ -83,7 +83,7 @@ export default function PortalUsers() {
           </select>
         </label>
         <div className="span-2">
-          <button className="primary" disabled={saving}>{saving ? 'Sending…' : 'Send invitation'}</button>
+          <button type="submit" className="primary" disabled={saving}>{saving ? 'Sending…' : 'Send invitation'}</button>
         </div>
       </form>
 

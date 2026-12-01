@@ -70,7 +70,7 @@ export default function Login() {
           </div>
         </label>
         {error && <div className="error" role="alert">{error}</div>}
-        <button className="primary full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <button type="submit" className="primary full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         <p className="muted" style={{ marginTop: '0.75rem' }}>
           <Link to="/forgot-password">Forgot password?</Link>
         </p>

@@ -59,7 +59,7 @@ export default function PortalOrganizations() {
         <label>Phone<input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
         <label>Email<input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
         <div className="span-2">
-          <button className="primary" disabled={saving}>{saving ? 'Saving…' : 'Create organization'}</button>
+          <button type="submit" className="primary" disabled={saving}>{saving ? 'Saving…' : 'Create organization'}</button>
         </div>
       </form>
 

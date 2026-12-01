@@ -1,12 +1,13 @@
 import React from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Activity, Building2, CheckSquare, ChevronLeft, ChevronRight, ClipboardCheck, CreditCard, Crown, FileText,
-  FolderOpen, Gauge, Inbox, Landmark, MapPin, Plus, ShieldCheck, Stethoscope, Users
+  Activity, Building2, Calendar, CheckSquare, ChevronLeft, ChevronRight, ClipboardCheck, CreditCard, Crown, FileText,
+  FolderOpen, Gauge, Inbox, Landmark, MapPin, Plus, Settings, ShieldCheck, Stethoscope, Users
 } from 'lucide-react';
 import { organizationSections } from '../../config/resources';
 import { resolveIcon } from './icons';
 import { useShell } from './ShellContext';
+import { readStoredJson } from '../../utils/storage';
 
 const WORKSPACE_LINKS = [
   { to: '/', label: 'Overview', icon: Gauge, end: true },
@@ -102,7 +103,7 @@ function NavBlock({ caption, links }) {
               to={item.to}
               end={item.end}
               className={({ isActive }) => `ctx-nav-link ${isActive ? 'active' : ''}`}
-              title={secondarySidebarCollapsed ? item.label : undefined}
+              title={item.label}
               aria-label={item.label}
             >
               {Icon && <Icon size={15} strokeWidth={1.75} aria-hidden="true" />}
@@ -131,7 +132,7 @@ function OrgWorkspaceNav({ orgId }) {
                 key={item.key}
                 to={`/organizations/${orgId}/${item.key}`}
                 className={({ isActive }) => `ctx-nav-link ${isActive ? 'active' : ''}`}
-                title={secondarySidebarCollapsed ? item.label : undefined}
+                title={item.label}
                 aria-label={item.label}
               >
                 <Icon size={15} strokeWidth={1.75} aria-hidden="true" />
@@ -158,8 +159,7 @@ function OrgWorkspaceNav({ orgId }) {
 
 function DefaultSidebarNav() {
   const path = useLocation().pathname;
-  const user = JSON.parse(localStorage.getItem('credentialing_user') || '{}');
-  const orgMatch = path.match(/^\/organizations\/([^/]+)/);
+  const user = readStoredJson('credentialing_user', {});
 
   if (user.role === 'EXTERNAL_PROVIDER' || path.startsWith('/provider-portal')) {
     return <NavBlock caption="PROVIDER PORTAL" links={PROVIDER_PORTAL_LINKS} />;
@@ -167,42 +167,47 @@ function DefaultSidebarNav() {
   if (user.role === 'CLIENT_USER' || path.startsWith('/portal')) {
     return <NavBlock caption="CLIENT PORTAL" links={PORTAL_LINKS} />;
   }
-  if (path.startsWith('/clients')) {
-    return <NavBlock caption="CLIENT MANAGEMENT" links={CLIENT_MGMT_LINKS} />;
-  }
-  if (orgMatch?.[1] && orgMatch[1] !== 'new') {
-    return <OrgWorkspaceNav orgId={orgMatch[1]} />;
-  }
-  if (path === '/' || path === '') {
-    const links = ['ADMIN', 'CREDENTIALING_MANAGER'].includes(user.role)
-      ? WORKSPACE_LINKS
-      : WORKSPACE_LINKS.filter((l) => l.to !== '/clients');
-    return <NavBlock caption="WORKSPACE" links={links} />;
-  }
-  if (
-    path.startsWith('/organizations')
-    || path.startsWith('/practices')
-    || path.startsWith('/facilities')
-    || path.startsWith('/providers')
-    || path.startsWith('/payers')
-    || path.startsWith('/directories')
-    || path.startsWith('/credentials')
-    || path.startsWith('/documents')
-    || path.startsWith('/licenses')
-    || path.startsWith('/providerOrganizations')
-  ) {
-    return <NavBlock caption="DIRECTORY" links={DIRECTORY_LINKS} />;
-  }
-  if (path.startsWith('/cases')) {
-    return <NavBlock caption="CREDENTIALING" links={CREDENTIALING_LINKS} />;
-  }
-  if (path.startsWith('/enrollments') || path.startsWith('/plans')) {
-    return <NavBlock caption="ENROLLMENTS" links={ENROLLMENT_LINKS} />;
-  }
-  if (path.startsWith('/intake') || path.startsWith('/employees') || path.startsWith('/tasks') || path.startsWith('/audit')) {
-    return <NavBlock caption="OPERATIONS" links={OPERATIONS_LINKS} />;
-  }
-  return <NavBlock caption="WORKSPACE" links={WORKSPACE_LINKS} />;
+
+  const primaryLinks = [
+    { to: '/', label: 'Overview', icon: Gauge, end: true },
+    { to: '/practices', label: 'Directory', icon: FolderOpen,
+      match: p => /^(\/organizations|\/practices|\/facilities|\/providers|\/payers|\/directories|\/credentials|\/documents|\/licenses|\/providerOrganizations)/.test(p) },
+    { to: '/intake', label: 'Intake', icon: Inbox, match: p => p.startsWith('/intake') },
+    { to: '/enrollments', label: 'Credentialing Enrollments', icon: ClipboardCheck,
+      match: p => p.startsWith('/enrollments') || p.startsWith('/cases') || p.startsWith('/plans') || p.startsWith('/revalidation-ops') },
+    { to: '/automation/calendar', label: 'Schedule', icon: Calendar,
+      match: p => p.startsWith('/automation/calendar') },
+    { to: '/clients', label: 'Portal', icon: Building2,
+      match: p => p.startsWith('/clients') },
+    { to: '/notification-preferences', label: 'Settings', icon: Settings,
+      match: p => p.startsWith('/notification-preferences') || p.startsWith('/employees') },
+    { to: '/audit', label: 'Reports', icon: FileText,
+      match: p => p.startsWith('/audit') || p.startsWith('/credentialing-qa') }
+  ];
+
+  return (
+    <div className="dir-side-block primary-sidebar-nav">
+      <nav className="ctx-nav-list" aria-label="Main navigation">
+        {primaryLinks.map(item => {
+          const Icon = item.icon;
+          const active = item.match ? item.match(path) : false;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) => `ctx-nav-link ${active || isActive ? 'active' : ''}`}
+              title={item.label}
+              aria-label={item.label}
+            >
+              <Icon size={17} strokeWidth={1.8} aria-hidden="true" />
+              <span className="ctx-nav-label">{item.label}</span>
+            </NavLink>
+          );
+        })}
+      </nav>
+    </div>
+  );
 }
 
 function providerDisplayName(p) {
@@ -475,9 +480,18 @@ export default function AppSidebar() {
       aria-label="Module navigation"
       data-collapsed={secondarySidebarCollapsed ? 'true' : 'false'}
     >
-      <SidebarCollapseToggle />
+      <div className="gpa-sidebar-brand" aria-label="GPA Credentialing">
+        <div className="gpa-sidebar-brand-mark" aria-hidden="true">
+          <ShieldCheck size={21} strokeWidth={2.1} />
+        </div>
+        <div className="gpa-sidebar-brand-copy">
+          <span className="gpa-sidebar-brand-name">GPA</span>
+          <span className="gpa-sidebar-brand-subtitle">CREDENTIALING</span>
+        </div>
+        <SidebarCollapseToggle />
+      </div>
       <div className="app-sidebar-scroll">
-        {contextualNav || <DefaultSidebarNav />}
+        <><DefaultSidebarNav />{contextualNav && <div className="sidebar-contextual-section">{contextualNav}</div>}</>
       </div>
     </aside>
   );

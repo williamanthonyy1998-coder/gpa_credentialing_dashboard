@@ -46,7 +46,7 @@ export default function ForgotPassword() {
               />
             </label>
             {error && <div className="error banner" role="alert">{error}</div>}
-            <button className="primary full" disabled={busy}>{busy ? 'Sending…' : 'Send reset link'}</button>
+            <button type="submit" className="primary full" disabled={busy}>{busy ? 'Sending…' : 'Send reset link'}</button>
           </>
         )}
         <p className="muted" style={{ marginTop: 16 }}>

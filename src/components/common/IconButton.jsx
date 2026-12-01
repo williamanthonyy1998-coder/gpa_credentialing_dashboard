@@ -103,20 +103,40 @@ export default IconButton;
 export function MoreActions({ label = 'More actions', items = [], disabled = false }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
   const menuId = useId();
 
   useEffect(() => {
     if (!open) return undefined;
+    menuRef.current?.querySelector('[role="menuitem"]:not([disabled])')?.focus();
+
     function onDoc(e) {
       if (rootRef.current && !rootRef.current.contains(e.target)) setOpen(false);
     }
     function onKey(e) {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setOpen(false);
+        triggerRef.current?.focus();
+        return;
+      }
+      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+      const items = Array.from(menuRef.current?.querySelectorAll('[role="menuitem"]:not([disabled])') || []);
+      if (!items.length) return;
+      const current = items.indexOf(document.activeElement);
+      let next = current;
+      if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = items.length - 1;
+      else if (e.key === 'ArrowDown') next = (current + 1 + items.length) % items.length;
+      else if (e.key === 'ArrowUp') next = (current - 1 + items.length) % items.length;
+      e.preventDefault();
+      items[next]?.focus();
     }
-    document.addEventListener('mousedown', onDoc);
+    document.addEventListener('pointerdown', onDoc);
     document.addEventListener('keydown', onKey);
     return () => {
-      document.removeEventListener('mousedown', onDoc);
+      document.removeEventListener('pointerdown', onDoc);
       document.removeEventListener('keydown', onKey);
     };
   }, [open]);
@@ -127,6 +147,7 @@ export function MoreActions({ label = 'More actions', items = [], disabled = fal
   return (
     <div className={`more-actions${open ? ' is-open' : ''}`} ref={rootRef}>
       <IconButton
+        ref={triggerRef}
         icon={Ellipsis}
         label={label}
         tone="neutral"
@@ -138,7 +159,7 @@ export function MoreActions({ label = 'More actions', items = [], disabled = fal
         onClick={() => setOpen(v => !v)}
       />
       {open ? (
-        <div className="more-actions-menu" id={menuId} role="menu">
+        <div className="more-actions-menu" id={menuId} role="menu" ref={menuRef}>
           {visible.map((item) => {
             const ItemIcon = item.icon;
             return (
@@ -150,6 +171,7 @@ export function MoreActions({ label = 'More actions', items = [], disabled = fal
                 disabled={item.disabled || disabled}
                 onClick={() => {
                   setOpen(false);
+                  triggerRef.current?.focus();
                   item.onClick?.();
                 }}
               >

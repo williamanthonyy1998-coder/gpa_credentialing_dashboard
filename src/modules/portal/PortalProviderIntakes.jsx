@@ -47,7 +47,7 @@ export default function PortalProviderIntakes() {
       />
       {error && <div className="error banner">{error}</div>}
       {inviteResult?.acceptanceUrl && (
-        <div className="banner" style={{ background: '#f3f7fb', padding: 12, marginBottom: 12 }}>
+        <div className="banner banner-info" style={{ padding: 12, marginBottom: 12 }}>
           Share this one-time provider invitation link if email delivery is unavailable:
           <div style={{ wordBreak: 'break-all' }}>{inviteResult.acceptanceUrl}</div>
         </div>
@@ -59,7 +59,7 @@ export default function PortalProviderIntakes() {
         <label>Provider email<input required type="email" value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })} /></label>
         <label>Phone<input value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })} /></label>
         <div className="span-2">
-          <button className="primary" disabled={saving}>{saving ? 'Creating…' : 'Create & invite'}</button>
+          <button type="submit" className="primary" disabled={saving}>{saving ? 'Creating…' : 'Create & invite'}</button>
         </div>
       </form>
 

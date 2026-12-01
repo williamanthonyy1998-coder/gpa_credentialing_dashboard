@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import api from '../../api/client';
@@ -7,7 +7,13 @@ import PageHeader from '../../components/common/PageHeader';
 import StatusBadge from '../../components/common/StatusBadge';
 import IconButton, { RowActions } from '../../components/common/IconButton';
 import CellText from '../../components/common/CellText';
+import Modal from '../../components/common/Modal';
 import { fmt, nested } from '../../utils/format';
+
+const WRAPPABLE_DIRECTORY_COLUMNS = new Set([
+  'name', 'legalName', 'dba', 'title', 'department', 'jobTitle',
+  'payer.name', 'payerPlan.name'
+]);
 
 function parseFieldValue(field, raw) {
   if (raw === null || raw === '') return undefined;
@@ -36,33 +42,39 @@ export default function DirectoryRecordPage() {
   const [saving, setSaving] = useState(false);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
+  const loadSequence = useRef(0);
   const pageSize = 25;
 
   async function load() {
     if (!cfg) return;
+    const requestId = ++loadSequence.current;
     setLoading(true);
     setError('');
     try {
       const relationFields = cfg.fields.filter(f => f[2] === 'relation');
       const [r, ...related] = await Promise.all([
         api.get(`/directories/${cfg.resource}`, {
-          params: { q, status: status || undefined, page, pageSize }
+          params: { q: q.trim() || undefined, status: status || undefined, page, pageSize }
         }),
         ...relationFields.map(f => api.get(`/${f[3]}`, { params: { limit: 200 } }))
       ]);
+      if (requestId !== loadSequence.current) return;
       const payload = r.data;
-      const list = Array.isArray(payload) ? payload : (payload?.data || []);
+      const list = Array.isArray(payload) ? payload : (Array.isArray(payload?.data) ? payload.data : []);
       setRows(list);
-      setTotal(payload?.total ?? list.length);
+      setTotal(Number.isFinite(Number(payload?.total)) ? Number(payload.total) : list.length);
       setRefs(Object.fromEntries(relationFields.map((f, i) => {
         const data = related[i]?.data;
-        return [f[3], Array.isArray(data) ? data : (data?.data || [])];
+        return [f[3], Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : [])];
       })));
     } catch (e) {
-      setError(e.response?.data?.error || `Could not load ${cfg.title.toLowerCase()}.`);
-      setRows([]);
+      if (requestId === loadSequence.current) {
+        setError(e.response?.data?.error || `Could not load ${cfg.title.toLowerCase()}.`);
+        setRows([]);
+        setTotal(0);
+      }
     } finally {
-      setLoading(false);
+      if (requestId === loadSequence.current) setLoading(false);
     }
   }
 
@@ -73,7 +85,7 @@ export default function DirectoryRecordPage() {
 
   if (!cfg) {
     return (
-      <div className="page">
+      <div className="page directory-record-page">
         <PageHeader title="Unknown directory" breadcrumbs={[{ label: 'Reference Data', to: '/directories' }, { label: resource }]} />
         <div className="error">This directory resource is not configured.</div>
       </div>
@@ -129,7 +141,7 @@ export default function DirectoryRecordPage() {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
-    <div className="page">
+    <div className="page directory-record-page">
       <PageHeader
         title={cfg.title}
         breadcrumbs={[
@@ -143,10 +155,10 @@ export default function DirectoryRecordPage() {
         )}
       />
 
-      <div className="table-toolbar">
+      <div className="table-toolbar directory-table-toolbar">
         <label className="search-field">
           <Search size={16} />
-          <input value={q} onChange={e => { setPage(1); setQ(e.target.value); }} placeholder={cfg.search} />
+          <input type="search" value={q} onChange={e => { setPage(1); setQ(e.target.value); }} placeholder={cfg.search} aria-label={`Search ${cfg.title}`} />
         </label>
         <select value={status} onChange={e => { setPage(1); setStatus(e.target.value); }} aria-label="Status filter">
           <option value="">All statuses</option>
@@ -163,28 +175,32 @@ export default function DirectoryRecordPage() {
       {!loading && !rows.length ? (
         <div className="muted" style={{ padding: '24px 0' }}>No {cfg.title.toLowerCase()} found.</div>
       ) : (
-        <div className="table-wrap">
-          <table className="data-table">
+        <div className="table-wrap directory-table-wrap">
+          <table className="data-table directory-data-table">
             <thead>
               <tr>
-                {cfg.columns.map(([key, label]) => <th key={key}>{label}</th>)}
-                <th>Actions</th>
+                {cfg.columns.map(([key, label]) => <th key={key} scope="col">{label}</th>)}
+                <th className="directory-actions-heading" scope="col">Actions</th>
               </tr>
             </thead>
             <tbody>
               {rows.map(row => (
                 <tr key={row.id}>
                   {cfg.columns.map(([key]) => (
-                    <td key={key}>
+                    <td key={key} className={`directory-cell directory-cell-${key.replace(/[^a-zA-Z0-9]+/g, '-')}`}>
                       {key === 'status' || key.endsWith('.status')
                         ? <StatusBadge value={nested(row, key)} />
-                        : <CellText>{fmt(nested(row, key))}</CellText>}
+                        : (
+                          <CellText multiline={WRAPPABLE_DIRECTORY_COLUMNS.has(key)}>
+                            {fmt(nested(row, key))}
+                          </CellText>
+                        )}
                     </td>
                   ))}
-                  <td>
+                  <td className="directory-actions-cell">
                     <RowActions>
-                      <IconButton title="Edit" onClick={() => { setEditing(row); setModal(true); }}><Pencil size={15} /></IconButton>
-                      <IconButton title="Delete / deactivate" onClick={() => remove(row)}><Trash2 size={15} /></IconButton>
+                      <IconButton icon={Pencil} label={`Edit ${cfg.singular}`} tone="edit" onClick={() => { setEditing(row); setModal(true); }} />
+                      <IconButton icon={Trash2} label={`Delete or deactivate ${cfg.singular}`} tone="delete" onClick={() => remove(row)} />
                     </RowActions>
                   </td>
                 </tr>
@@ -203,47 +219,53 @@ export default function DirectoryRecordPage() {
       )}
 
       {modal && (
-        <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && !saving && setModal(false)}>
-          <form className="record-modal" onSubmit={save}>
-            <h3>{editing ? `Edit ${cfg.singular}` : `New ${cfg.singular}`}</h3>
-            <div className="form-grid">
-              {cfg.fields.map(f => {
-                const opts = fieldOptions(f);
-                const rel = f[2] === 'relation' ? relationOptions(f) : null;
-                const current = editing ? nested(editing, f[0]) : '';
-                return (
-                  <label key={f[0]}>
-                    {f[1]}{f[4] ? ' *' : ''}
-                    {opts ? (
-                      <select name={f[0]} defaultValue={current === true ? 'true' : current === false ? 'false' : (current || '')} required={!!f[4]}>
-                        <option value="">Select…</option>
-                        {opts.map(o => <option key={o} value={o}>{o}</option>)}
-                      </select>
-                    ) : rel ? (
-                      <select name={f[0]} defaultValue={current || ''} required={!!f[4]}>
-                        <option value="">Select…</option>
-                        {rel.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
-                      </select>
-                    ) : f[2] === 'textarea' ? (
-                      <textarea name={f[0]} defaultValue={current || ''} rows={3} required={!!f[4]} />
-                    ) : (
-                      <input
-                        name={f[0]}
-                        type={f[2] === 'email' ? 'email' : f[2] === 'date' ? 'date' : 'text'}
-                        defaultValue={f[2] === 'date' && current ? String(current).slice(0, 10) : (current ?? '')}
-                        required={!!f[4]}
-                      />
-                    )}
-                  </label>
-                );
-              })}
-            </div>
-            <div className="modal-actions">
-              <button type="button" className="ghost-btn" onClick={() => setModal(false)} disabled={saving}>Cancel</button>
-              <button type="submit" className="primary" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
-            </div>
+        <Modal
+          wide
+          eyebrow="REFERENCE DATA"
+          title={editing ? `Edit ${cfg.singular}` : `New ${cfg.singular}`}
+          onClose={() => !saving && setModal(false)}
+          footer={(
+            <>
+              <button type="button" className="secondary" onClick={() => setModal(false)} disabled={saving}>Cancel</button>
+              <button type="submit" form="directory-record-form" className="primary" disabled={saving}>
+                {saving ? 'Saving…' : 'Save'}
+              </button>
+            </>
+          )}
+        >
+          <form id="directory-record-form" className="form-grid" onSubmit={save}>
+            {cfg.fields.map(f => {
+              const opts = fieldOptions(f);
+              const rel = f[2] === 'relation' ? relationOptions(f) : null;
+              const current = editing ? nested(editing, f[0]) : '';
+              return (
+                <label key={f[0]}>
+                  {f[1]}{f[4] ? ' *' : ''}
+                  {opts ? (
+                    <select name={f[0]} defaultValue={current === true ? 'true' : current === false ? 'false' : (current || '')} required={!!f[4]}>
+                      <option value="">Select…</option>
+                      {opts.map(o => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                  ) : rel ? (
+                    <select name={f[0]} defaultValue={current || ''} required={!!f[4]}>
+                      <option value="">Select…</option>
+                      {rel.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+                    </select>
+                  ) : f[2] === 'textarea' ? (
+                    <textarea name={f[0]} defaultValue={current || ''} rows={3} required={!!f[4]} />
+                  ) : (
+                    <input
+                      name={f[0]}
+                      type={f[2] === 'email' ? 'email' : f[2] === 'date' ? 'date' : 'text'}
+                      defaultValue={f[2] === 'date' && current ? String(current).slice(0, 10) : (current ?? '')}
+                      required={!!f[4]}
+                    />
+                  )}
+                </label>
+              );
+            })}
           </form>
-        </div>
+        </Modal>
       )}
     </div>
   );

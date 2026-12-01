@@ -1,23 +1,33 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Settings, X } from 'lucide-react';
-import IconRail from './IconRail';
+import { Menu, Settings, X, Sun, Moon } from 'lucide-react';
 import AppSidebar from './AppSidebar';
 import NotificationBell from '../common/NotificationBell';
 import GlobalSearch from '../common/GlobalSearch';
+import ToastViewport from '../common/ToastViewport';
 import { ShellProvider, useShell } from './ShellContext';
 import { NavigationHistoryProvider } from '../../navigation/NavigationHistoryContext';
 import { roleLabel } from '../../utils/format';
+import { readStoredJson, readStoredString } from '../../utils/storage';
 import api, { getActiveTenantId, isPlatformAccessEnabled, setActiveTenantId, setPlatformAccess } from '../../api/client';
 
 function ShellChrome({ children }) {
   const [mobile, setMobile] = useState(false);
+  const [theme, setTheme] = useState(() => {
+    try { return localStorage.getItem('gpa_credentialing_theme') || 'dark'; }
+    catch { return 'dark'; }
+  });
   const location = useLocation();
   const nav = useNavigate();
   const { hideTopbar, secondarySidebarCollapsed } = useShell();
-  const [user, setUser] = useState(() => JSON.parse(localStorage.getItem('credentialing_user') || '{}'));
-  const [tenants, setTenants] = useState(() => JSON.parse(localStorage.getItem('credentialing_tenants') || '[]'));
-  const [tenantId, setTenantId] = useState(() => localStorage.getItem('credentialing_tenant_id') || '');
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem('gpa_credentialing_theme', theme); } catch { /* storage may be unavailable */ }
+  }, [theme]);
+  const [user, setUser] = useState(() => readStoredJson('credentialing_user', {}));
+  const [tenants, setTenants] = useState(() => readStoredJson('credentialing_tenants', []));
+  const [tenantId, setTenantId] = useState(() => readStoredString('credentialing_tenant_id'));
   const [tenantEpoch, setTenantEpoch] = useState(0);
   const [platformClients, setPlatformClients] = useState([]);
 
@@ -29,8 +39,8 @@ function ShellChrome({ children }) {
 
   useEffect(() => {
     const onTenant = () => {
-      setTenantId(localStorage.getItem('credentialing_tenant_id') || '');
-      setTenants(JSON.parse(localStorage.getItem('credentialing_tenants') || '[]'));
+      setTenantId(readStoredString('credentialing_tenant_id'));
+      setTenants(readStoredJson('credentialing_tenants', []));
       setTenantEpoch(v => v + 1);
     };
     window.addEventListener('credentialing:tenant-changed', onTenant);
@@ -38,10 +48,10 @@ function ShellChrome({ children }) {
   }, []);
 
   useEffect(() => {
-    const nextUser = JSON.parse(localStorage.getItem('credentialing_user') || '{}');
+    const nextUser = readStoredJson('credentialing_user', {});
     setUser(nextUser);
-    setTenants(JSON.parse(localStorage.getItem('credentialing_tenants') || '[]'));
-    setTenantId(localStorage.getItem('credentialing_tenant_id') || '');
+    setTenants(readStoredJson('credentialing_tenants', []));
+    setTenantId(readStoredString('credentialing_tenant_id'));
     setMobile(false);
     // Cover sessions created before platform-access was persisted on login.
     if (nextUser?.role === 'ADMIN' && !isPlatformAccessEnabled()) {
@@ -98,7 +108,7 @@ function ShellChrome({ children }) {
     setTenantId(next || '');
     // Force remount of tenant-scoped views so stale responses cannot paint into the new tenant.
     setTenantEpoch(v => v + 1);
-    const role = JSON.parse(localStorage.getItem('credentialing_user') || '{}')?.role;
+    const role = readStoredJson('credentialing_user', {})?.role;
     nav(role === 'CLIENT_USER' ? '/portal' : '/');
   }
 
@@ -107,8 +117,6 @@ function ShellChrome({ children }) {
 
   return (
     <div className={`app-shell unified-shell${secondarySidebarCollapsed ? ' secondary-sidebar-collapsed' : ''}`}>
-      <IconRail />
-
       <div className={`shell-module-wrap${mobile ? ' show' : ''}`}>
         <button type="button" className="icon-button close-nav shell-close-ctx" onClick={() => setMobile(false)} aria-label="Close menu">
           <X size={18} />
@@ -138,7 +146,7 @@ function ShellChrome({ children }) {
               <label className="tenant-switcher" title="Active client account">
                 <span className="sr-only">Active tenant</span>
                 {usableTenants.length === 1 ? (
-                  <span className="tenant-switcher-label">{activeTenant?.tenant?.name || 'Tenant'}</span>
+                  <span className="tenant-switcher-label" title={activeTenant?.tenant?.name || 'Tenant'}>{activeTenant?.tenant?.name || 'Tenant'}</span>
                 ) : (
                   <select value={tenantId} onChange={onTenantChange} aria-label="Select tenant">
                     {!tenantId && <option value="">Select tenant…</option>}
@@ -151,6 +159,16 @@ function ShellChrome({ children }) {
             )}
             <GlobalSearch />
             <div className="topbar-right">
+              <button
+                type="button"
+                className="icon-button theme-toggle"
+                title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                aria-pressed={theme === 'dark'}
+                onClick={() => setTheme(current => current === 'dark' ? 'light' : 'dark')}
+              >
+                {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+              </button>
               <button type="button" className="icon-button" title="Settings" aria-label="Settings" onClick={() => nav('/employees')}>
                 <Settings size={17} />
               </button>
@@ -158,7 +176,7 @@ function ShellChrome({ children }) {
               <div className="shell-user-chip">
                 <div className="top-avatar">{(user.name || 'U').slice(0, 1).toUpperCase()}</div>
                 <div className="shell-user-meta">
-                  <b>{user.name || 'Workspace User'}</b>
+                  <b title={user.name || 'Workspace User'}>{user.name || 'Workspace User'}</b>
                   <small>{roleLabel(user.role)}</small>
                 </div>
               </div>
@@ -173,6 +191,7 @@ function ShellChrome({ children }) {
         <div className="shell-content scroll-region" key={`tenant-${tenantEpoch}-${tenantId}`}>
           {children}
         </div>
+        <ToastViewport />
       </div>
     </div>
   );

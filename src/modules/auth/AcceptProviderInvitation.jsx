@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import api, { persistSessionUser } from '../../api/client';
+import { readStoredJson } from '../../utils/storage';
 
 export default function AcceptProviderInvitation() {
   const { token } = useParams();
@@ -10,7 +11,7 @@ export default function AcceptProviderInvitation() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ name: '', password: '', confirm: '' });
-  const existingUser = JSON.parse(localStorage.getItem('credentialing_user') || 'null');
+  const existingUser = readStoredJson('credentialing_user', null);
 
   useEffect(() => {
     let cancelled = false;
@@ -96,7 +97,7 @@ export default function AcceptProviderInvitation() {
                 <label>Confirm password
                   <input required type="password" minLength={12} value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} autoComplete="new-password" />
                 </label>
-                <button className="primary" disabled={saving}>{saving ? 'Creating account…' : 'Create account & continue'}</button>
+                <button type="submit" className="primary" disabled={saving}>{saving ? 'Creating account…' : 'Create account & continue'}</button>
               </div>
             )}
           </>

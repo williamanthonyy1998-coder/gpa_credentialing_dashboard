@@ -1,3 +1,5 @@
+import { showToast } from '../../utils/toast';
+import { copyText } from '../../utils/clipboard';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -314,7 +316,7 @@ export default function ProviderProfile() {
       onStepChange={setStep}
       rightMode="provider"
       attention={attention}
-      onRequestInfo={() => alert('Request provider info — notification workflow will deliver this in Phase 7.')}
+      onRequestInfo={() => showToast('Request Information is not connected to a notification workflow yet.', 'warning')}
       quickActions={[
         { key: 'licenses', label: 'Licenses', icon: FileText, onClick: () => setStep('licenses') },
         { key: 'credentials', label: 'Credentials', icon: FolderOpen, onClick: () => nav('/credentials') },
@@ -323,7 +325,10 @@ export default function ProviderProfile() {
           key: 'share',
           label: 'Share',
           icon: Share2,
-          onClick: () => { navigator.clipboard?.writeText(window.location.href); alert('Provider profile link copied.'); }
+          onClick: async () => {
+            try { await copyText(window.location.href); showToast('Provider profile link copied.'); }
+            catch { showToast('Unable to copy the link. Please copy the URL from your browser.', 'error'); }
+          }
         },
         { key: 'alerts', label: 'Alerts', icon: Bell, onClick: () => setStep('credentials') },
         { key: 'activity', label: 'Activity', icon: Activity, onClick: () => setStep('activity') },
@@ -404,7 +409,7 @@ export default function ProviderProfile() {
           </p>
           {credentialingProfile ? (
             <>
-              <div className="banner" style={{ background: '#f4f7fb', padding: 12, marginBottom: 12 }}>
+              <div className="banner banner-info" style={{ padding: 12, marginBottom: 12 }}>
                 <strong>Overall: {credentialingProfile.readiness?.overall || '—'}</strong>
                 <div className="muted" style={{ marginTop: 4 }}>
                   Assessed {credentialingProfile.readiness?.assessedAt ? fmtDate(credentialingProfile.readiness.assessedAt) : '—'}
@@ -416,8 +421,7 @@ export default function ProviderProfile() {
                   <button
                     key={k}
                     type="button"
-                    className="info-field"
-                    style={{ textAlign: 'left', cursor: 'pointer', border: '1px solid #d8e0ea', background: '#fff', padding: 10 }}
+                    className="info-field provider-summary-action"
                     onClick={() => {
                       if (k === 'licenses' || k === 'verification' || k === 'expirationAttention') setStep('licenses');
                       else if (k === 'professionalHistory') setStep('history');
@@ -600,6 +604,7 @@ export default function ProviderProfile() {
                     <td>
                       <RowActions>
                         <IconButton
+                          label="Open related section"
                           title="Open section"
                           icon={Eye}
                           onClick={() => {
@@ -610,6 +615,7 @@ export default function ProviderProfile() {
                           }}
                         />
                         <IconButton
+                          label="Attempt to resolve gap"
                           title="Attempt resolve"
                           icon={Pencil}
                           onClick={async () => {
@@ -648,7 +654,7 @@ export default function ProviderProfile() {
             </div>
           )}
           {licenseCompleteness && (
-            <div className="banner" style={{ background: '#f4f7fb', padding: 12, marginBottom: 12 }}>
+            <div className="banner banner-info" style={{ padding: 12, marginBottom: 12 }}>
               <strong>Credential completeness</strong>
               <div className="muted" style={{ marginTop: 4 }}>
                 Verified licenses: {licenseCompleteness.counts?.licensesVerified || 0} ·
@@ -668,8 +674,9 @@ export default function ProviderProfile() {
             Upload does not verify a license. Quarantined documents are not trusted evidence.
             Manual verification records reviewer identity — this is not an automated state-board API.
           </p>
-          <div className="table-scroll table-cards">
-            <table className="brand-table">
+          <div className="provider-documents-panel">
+            <div className="table-scroll table-cards">
+              <table className="brand-table">
               <thead>
                 <tr>
                   <th className="col-index">#</th>
@@ -715,6 +722,7 @@ export default function ProviderProfile() {
                 {!licenses.length && <tr><td colSpan="8" className="table-empty">No licenses on file. Add a license to begin review.</td></tr>}
               </tbody>
             </table>
+            </div>
           </div>
         </>
       )}

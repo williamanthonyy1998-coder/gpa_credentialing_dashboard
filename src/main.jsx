@@ -4,6 +4,14 @@ import { BrowserRouter } from 'react-router-dom';
 import AppRoutes from './routes/AppRoutes';
 import { initScrollReveal } from './utils/scrollReveal';
 import './styles.css';
+import './styles/dark-theme.css';
+
+// Apply the saved theme before React paints to avoid a light-theme flash.
+try {
+  document.documentElement.dataset.theme = localStorage.getItem('gpa_credentialing_theme') || 'dark';
+} catch {
+  document.documentElement.dataset.theme = 'dark';
+}
 
 initScrollReveal();
 

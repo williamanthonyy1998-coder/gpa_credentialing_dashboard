@@ -116,12 +116,12 @@ export default function NotificationPreferencesPage() {
             </button>
           </div>
 
-          <section className="panel" style={{ marginTop: 24, padding: 16 }}>
+          <section className="panel notification-delivery-history" style={{ marginTop: 24, padding: 16 }}>
             <h3 style={{ marginTop: 0 }}>Recent delivery history</h3>
             <p className="muted">Failed emails are shown as failed — never marked delivered when the provider is unavailable.</p>
             {!deliveries.length && <p className="muted">No delivery records yet.</p>}
             {!!deliveries.length && (
-              <div className="table-wrap">
+              <div className="table-wrap notification-delivery-table">
                 <table className="data-table">
                   <thead>
                     <tr>

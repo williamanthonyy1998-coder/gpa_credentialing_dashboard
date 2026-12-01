@@ -101,8 +101,8 @@ export default function OrganizationPayersPanel({ organizationId, orgName }) {
   const availablePayers = payers.filter((p) => !linked.has(p.id) && p.status !== 'ARCHIVED');
 
   return (
-    <div className="page org-record-page">
-      <div className="panel-heading">
+    <div className="page org-record-page org-payers-page">
+      <div className="panel-heading org-payers-heading">
         <div>
           <h2>Payer Participation</h2>
           <p>
@@ -110,7 +110,7 @@ export default function OrganizationPayersPanel({ organizationId, orgName }) {
             Enrollment workflows remain separate under Payer Enrollment.
           </p>
         </div>
-        <div className="row gap">
+        <div className="row gap org-payers-actions">
           <button type="button" className="secondary" onClick={load}><RefreshCw size={15} /> Refresh</button>
           {canManage && (
             <button type="button" className="primary" onClick={openAdd}><Plus size={16} /> Add payer</button>
@@ -118,12 +118,10 @@ export default function OrganizationPayersPanel({ organizationId, orgName }) {
         </div>
       </div>
 
-      <div className="toolbar row gap wrap" style={{ marginBottom: '1rem' }}>
-        <label className="grow">
-          <div className="row gap" style={{ alignItems: 'center' }}>
-            <Search size={16} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search payer or contract…" />
-          </div>
+      <div className="toolbar row gap wrap org-payers-toolbar" style={{ marginBottom: '1rem' }}>
+        <label className="grow org-payers-search" aria-label="Search payer or contract">
+          <Search className="org-payers-search-icon" size={16} aria-hidden="true" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search payer or contract…" />
         </label>
         <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Participation status">
           <option value="">All statuses</option>
@@ -134,8 +132,8 @@ export default function OrganizationPayersPanel({ organizationId, orgName }) {
 
       {error && <div className="error banner">{error}</div>}
 
-      <div className="table-wrap panel">
-        <table>
+      <div className="table-wrap panel org-payers-table-wrap">
+        <table className="org-payers-table">
           <thead>
             <tr>
               <th>Payer</th>
@@ -152,7 +150,7 @@ export default function OrganizationPayersPanel({ organizationId, orgName }) {
           <tbody>
             {loading && <tr><td colSpan="9" className="table-empty">Loading…</td></tr>}
             {!loading && !items.length && (
-              <tr><td colSpan="9" className="table-empty">No payer participation records yet. Add an existing payer to begin contracting.</td></tr>
+              <tr><td colSpan="9" className="table-empty org-payers-empty">No payer participation records yet. Add an existing payer to begin contracting.</td></tr>
             )}
             {!loading && items.map((row) => (
               <tr key={row.id}>
@@ -205,7 +203,7 @@ export default function OrganizationPayersPanel({ organizationId, orgName }) {
 
       {modal && (
         <div className="modal-backdrop" role="dialog" aria-modal="true">
-          <form className="modal panel" onSubmit={save}>
+          <form className="modal panel payer-relationship-modal" onSubmit={save}>
             <h3>{editing ? 'Update payer participation' : 'Add payer relationship'}</h3>
             {!editing && (
               <label>Payer
@@ -227,7 +225,7 @@ export default function OrganizationPayersPanel({ organizationId, orgName }) {
             <label>Contract reference
               <input name="contractReference" defaultValue={editing?.contractReference || ''} />
             </label>
-            <div className="row gap">
+            <div className="row gap payer-relationship-dates">
               <label className="grow">Effective
                 <input type="date" name="effectiveDate" defaultValue={editing?.effectiveDate ? String(editing.effectiveDate).slice(0, 10) : ''} />
               </label>
@@ -241,7 +239,7 @@ export default function OrganizationPayersPanel({ organizationId, orgName }) {
             <label>Notes
               <textarea name="notes" rows={3} defaultValue={editing?.notes || ''} />
             </label>
-            <div className="row gap end">
+            <div className="row gap end payer-relationship-actions">
               <button type="button" className="ghost-btn" onClick={() => { setModal(false); setEditing(null); }}>Cancel</button>
               <button type="submit" className="primary" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
             </div>

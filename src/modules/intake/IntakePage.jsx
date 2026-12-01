@@ -214,12 +214,12 @@ export default function IntakePage() {
         <StatCard label="Converted" value={loading ? '—' : (summary.converted ?? 0)} icon={Inbox} tone="green" />
       </div>
 
-      <section className="panel table-panel">
+      <section className="panel table-panel intake-requests-panel">
         <div className="table-toolbar">
           <span className="record-count">{loading ? 'Loading…' : `${rows.length} requests`}</span>
         </div>
-        <div className="table-scroll table-cards">
-          <table>
+        <div className="table-scroll table-cards intake-requests-scroll">
+          <table className="intake-requests-table">
             <thead>
               <tr>
                 <th>Subject</th>
@@ -235,9 +235,12 @@ export default function IntakePage() {
                 <tr><td colSpan="6" className="table-empty">Loading intake requests…</td></tr>
               ) : !rows.length ? (
                 <tr>
-                  <td colSpan="6" className="table-empty">
-                    <h3>No intake requests yet</h3>
-                    <p>Use Create request when the intake API is available, or connect the backend route.</p>
+                  <td colSpan="6" className="table-empty intake-empty-cell">
+                    <div className="intake-empty-state">
+                      <span className="intake-empty-icon"><Inbox size={22} /></span>
+                      <h3>No intake requests yet</h3>
+                      <p>New requests will appear here once they are submitted.</p>
+                    </div>
                   </td>
                 </tr>
               ) : rows.map(row => (
@@ -437,7 +440,7 @@ export default function IntakePage() {
               >
                 {step > 0 ? 'Back' : 'Cancel'}
               </button>
-              <button className="primary" disabled={saving}>
+              <button type="submit" className="primary" disabled={saving}>
                 {step < WIZARD_STEPS.length - 1 ? 'Continue' : (saving ? 'Submitting…' : 'Submit request')}
               </button>
             </div>

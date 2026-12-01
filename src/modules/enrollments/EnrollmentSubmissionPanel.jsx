@@ -161,8 +161,8 @@ export default function EnrollmentSubmissionPanel({
   const completedFollowUps = followUps.filter((f) => f.status === 'COMPLETED');
 
   return (
-    <section style={{ marginTop: 20 }}>
-      <div className="section-head">
+    <section className="enr-submission-panel" style={{ marginTop: 20 }}>
+      <div className="section-head enr-submission-head">
         <h3 style={{ margin: 0 }}>Submission, communications & follow-ups</h3>
         <p className="muted" style={{ margin: '4px 0 0' }}>
           Packet readiness is not submission. Confirming a submission records a manual send — it is not automated payer integration.
@@ -170,7 +170,7 @@ export default function EnrollmentSubmissionPanel({
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, margin: '12px 0' }}>
+      <div className="enr-submission-summary" style={{ display: 'flex', flexWrap: 'wrap', gap: 16, margin: '12px 0' }}>
         <div>
           <b>Latest submission</b>
           {!latest && <div className="muted">None</div>}
@@ -200,7 +200,7 @@ export default function EnrollmentSubmissionPanel({
       </div>
 
       {canManage && (
-        <div style={{ display: 'grid', gap: 8, maxWidth: 640, marginBottom: 16 }}>
+        <div className="enr-submit-form" style={{ display: 'grid', gap: 8, marginBottom: 16 }}>
           <label>
             Channel
             <select value={channel} onChange={(e) => setChannel(e.target.value)}>
@@ -302,7 +302,7 @@ export default function EnrollmentSubmissionPanel({
 
       <h4>Communications</h4>
       {canManage && (
-        <form onSubmit={addComm} style={{ display: 'grid', gap: 8, maxWidth: 640, marginBottom: 12 }}>
+        <form className="enr-comm-form" onSubmit={addComm} style={{ display: 'grid', gap: 8, marginBottom: 12 }}>
           <select
             value={commForm.communicationType}
             onChange={(e) => setCommForm((p) => ({ ...p, communicationType: e.target.value }))}
@@ -335,7 +335,7 @@ export default function EnrollmentSubmissionPanel({
 
       <h4>Follow-ups</h4>
       {canManage && (
-        <form onSubmit={addFollow} style={{ display: 'grid', gap: 8, maxWidth: 640, marginBottom: 12 }}>
+        <form className="enr-follow-form" onSubmit={addFollow} style={{ display: 'grid', gap: 8, maxWidth: 640, marginBottom: 12 }}>
           <select
             value={followForm.followUpType}
             onChange={(e) => setFollowForm((p) => ({ ...p, followUpType: e.target.value }))}

@@ -268,7 +268,7 @@ export default function ProfessionalHistoryPanel({
       </div>
 
       {error && <div className="error banner">{error}</div>}
-      {message && <div className="banner" style={{ background: '#eef8f1', padding: 12 }}>{message}</div>}
+      {message && <div className="banner banner-success" style={{ padding: 12 }}>{message}</div>}
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
         <h3 style={{ margin: 0 }}>{section.label}</h3>

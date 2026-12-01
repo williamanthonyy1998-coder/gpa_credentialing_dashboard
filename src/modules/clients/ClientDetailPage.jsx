@@ -103,7 +103,7 @@ export default function ClientDetailPage() {
   if (!detail && !error) return <div className="page"><p className="muted">Loading client…</p></div>;
 
   return (
-    <div className="page">
+    <div className="page client-detail-page">
       <PageHeader
         title={detail?.name || 'Client'}
         description={`Slug ${detail?.slug || '—'}`}
@@ -118,7 +118,7 @@ export default function ClientDetailPage() {
       />
       {error && <div className="error banner">{error}</div>}
       {inviteResult?.acceptanceUrl && (
-        <div className="banner" style={{ background: '#f3f7fb', padding: 12, marginBottom: 12 }}>
+        <div className="banner banner-info" style={{ padding: 12, marginBottom: 12 }}>
           Email was not delivered (check RESEND configuration). Share this one-time acceptance link securely:
           <div style={{ wordBreak: 'break-all', marginTop: 6 }}>{inviteResult.acceptanceUrl}</div>
         </div>
@@ -156,15 +156,15 @@ export default function ClientDetailPage() {
           <section className="panel table-panel" style={{ marginBottom: 16 }}>
             <h3 style={{ padding: '12px 16px', margin: 0 }}>Members ({detail.memberships?.length || 0})</h3>
             <div className="table-scroll">
-              <table>
-                <thead><tr><th>Name</th><th>Email</th><th>Tenant role</th><th>Status</th></tr></thead>
+              <table className="client-members-table">
+                <thead><tr><th>Name</th><th>Email</th><th>Tenant role</th><th className="client-status-heading">Status</th></tr></thead>
                 <tbody>
                   {(detail.memberships || []).map((m) => (
                     <tr key={m.id}>
                       <td>{m.user?.name}</td>
                       <td>{m.user?.email}</td>
                       <td>{m.role}</td>
-                      <td><StatusBadge value={m.status} /></td>
+                      <td className="client-status-cell"><StatusBadge value={m.status} /></td>
                     </tr>
                   ))}
                   {!detail.memberships?.length && <tr><td colSpan="4" className="table-empty">No members yet</td></tr>}
@@ -176,14 +176,14 @@ export default function ClientDetailPage() {
           <section className="panel table-panel" style={{ marginBottom: 16 }}>
             <h3 style={{ padding: '12px 16px', margin: 0 }}>Invitations</h3>
             <div className="table-scroll">
-              <table>
-                <thead><tr><th>Email</th><th>Role</th><th>Status</th><th>Delivery</th><th>Expires</th><th>Actions</th></tr></thead>
+              <table className="client-invitations-table">
+                <thead><tr><th>Email</th><th>Role</th><th className="client-status-heading">Status</th><th>Delivery</th><th>Expires</th><th>Actions</th></tr></thead>
                 <tbody>
                   {(detail.invitations || []).map((inv) => (
                     <tr key={inv.id}>
                       <td>{inv.email}</td>
                       <td>{inv.role}</td>
-                      <td><StatusBadge value={inv.status} /></td>
+                      <td className="client-status-cell"><StatusBadge value={inv.status} /></td>
                       <td>{inv.deliveryStatus}</td>
                       <td>{inv.expiresAt ? new Date(inv.expiresAt).toLocaleString() : '—'}</td>
                       <td>
@@ -206,14 +206,14 @@ export default function ClientDetailPage() {
           <section className="panel table-panel">
             <h3 style={{ padding: '12px 16px', margin: 0 }}>Organizations</h3>
             <div className="table-scroll">
-              <table>
-                <thead><tr><th>Legal name</th><th>DBA</th><th>Status</th></tr></thead>
+              <table className="client-organizations-table">
+                <thead><tr><th>Legal name</th><th>DBA</th><th className="client-status-heading">Status</th></tr></thead>
                 <tbody>
                   {(detail.organizations || []).map((o) => (
                     <tr key={o.id}>
                       <td>{o.legalName}</td>
                       <td>{o.dba || '—'}</td>
-                      <td><StatusBadge value={o.status} /></td>
+                      <td className="client-status-cell"><StatusBadge value={o.status} /></td>
                     </tr>
                   ))}
                   {!detail.organizations?.length && <tr><td colSpan="3" className="table-empty">No organizations</td></tr>}
@@ -226,26 +226,26 @@ export default function ClientDetailPage() {
 
       {inviteOpen && (
         <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setInviteOpen(false)}>
-          <form className="record-modal" onSubmit={sendInvite}>
+          <form className="record-modal client-invite-modal" onSubmit={sendInvite}>
             <div className="modal-heading">
               <div><span className="eyebrow">INVITE</span><h2>Invite client user</h2></div>
               <button type="button" className="icon-button" onClick={() => setInviteOpen(false)}>×</button>
             </div>
-            <div className="form-grid" style={{ padding: '0 24px' }}>
+            <div className="form-grid client-invite-grid">
               <label>Email<input required type="email" value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} /></label>
               <label>Tenant role
                 <select value={invite.role} onChange={(e) => setInvite({ ...invite, role: e.target.value })}>
                   {TENANT_ROLES.map((r) => <option key={r} value={r}>{r.replaceAll('_', ' ')}</option>)}
                 </select>
               </label>
-              <label className="span-2">
+              <label className="span-2 client-invite-delivery">
                 <input type="checkbox" checked={invite.send} onChange={(e) => setInvite({ ...invite, send: e.target.checked })} />
-                {' '}Attempt email delivery via Resend
+                <span>Attempt email delivery via Resend</span>
               </label>
             </div>
             <div className="modal-footer">
               <button type="button" className="secondary" onClick={() => setInviteOpen(false)}>Cancel</button>
-              <button className="primary" disabled={saving}>{saving ? 'Sending…' : 'Create invitation'}</button>
+              <button type="submit" className="primary" disabled={saving}>{saving ? 'Sending…' : 'Create invitation'}</button>
             </div>
           </form>
         </div>

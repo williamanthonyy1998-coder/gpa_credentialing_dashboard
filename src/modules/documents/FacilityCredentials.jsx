@@ -1,3 +1,5 @@
+import { showToast } from '../../utils/toast';
+import { copyText } from '../../utils/clipboard';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -1102,7 +1104,7 @@ export default function FacilityCredentials() {
       onStepChange={(key) => nav(`/facilities/${id}/profile?step=${key}`)}
       rightMode="facility"
       attention={attention}
-      onRequestInfo={() => alert('Request facility info queued for the responsible assignee.')}
+      onRequestInfo={() => showToast('Request Information is not connected to a notification workflow yet.', 'warning')}
       quickActions={[
         {
           key: 'w9',
@@ -1120,7 +1122,10 @@ export default function FacilityCredentials() {
           key: 'share',
           label: 'Share',
           icon: Share2,
-          onClick: () => { navigator.clipboard?.writeText(window.location.href); alert('Credentials link copied.'); }
+          onClick: async () => {
+            try { await copyText(window.location.href); showToast('Credentials link copied.'); }
+            catch { showToast('Unable to copy the link. Please copy the URL from your browser.', 'error'); }
+          }
         },
         { key: 'alerts', label: 'Alerts', icon: Bell, onClick: () => document.querySelector('.attn-box')?.scrollIntoView({ behavior: 'smooth' }) },
         { key: 'activity', label: 'Activity', icon: Activity, onClick: () => nav('/audit') },
@@ -1769,7 +1774,7 @@ export default function FacilityCredentials() {
 
             <div className="modal-footer">
               <button type="button" className="secondary" onClick={() => closeModal(true)}>Cancel</button>
-              <button className="primary" disabled={saving || uploading || extracting}>
+              <button type="submit" className="primary" disabled={saving || uploading || extracting}>
                 {saving ? 'Saving…' : 'Save'}
               </button>
             </div>

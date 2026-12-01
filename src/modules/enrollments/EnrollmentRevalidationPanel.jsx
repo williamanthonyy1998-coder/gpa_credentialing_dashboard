@@ -63,7 +63,7 @@ export default function EnrollmentRevalidationPanel({ enrollmentId, canManage = 
   }
 
   return (
-    <section style={{ marginTop: 20 }}>
+    <section className="enr-revalidation-panel" style={{ marginTop: 20 }}>
       <div className="section-head">
         <h3 style={{ margin: 0 }}>Payer revalidation</h3>
         <p className="muted" style={{ margin: '4px 0 0' }}>
@@ -74,12 +74,12 @@ export default function EnrollmentRevalidationPanel({ enrollmentId, canManage = 
       {error && <p className="form-error" role="alert">{error}</p>}
 
       {canManage && (
-        <div style={{ display: 'grid', gap: 8, maxWidth: 640, marginBottom: 12 }}>
+        <div className="enr-revalidation-form">
           <select value={type} onChange={(e) => setType(e.target.value)}>
             {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
           <label>
-            Due date
+            <span>Due date</span>
             <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
           </label>
           <select value={source} onChange={(e) => setSource(e.target.value)}>
@@ -89,15 +89,16 @@ export default function EnrollmentRevalidationPanel({ enrollmentId, canManage = 
             <option value="PAYER_NOTICE">PAYER_NOTICE</option>
           </select>
           <input
+            className="enr-revalidation-source-ref"
             placeholder="Source reference (required for CONFIRMED)"
             value={sourceRef}
             onChange={(e) => setSourceRef(e.target.value)}
           />
-          <button type="button" className="secondary" onClick={create}>Create revalidation</button>
+          <button type="button" className="secondary enr-revalidation-create" onClick={create}>Create revalidation</button>
         </div>
       )}
 
-      <div className="table-scroll table-cards">
+      <div className="table-scroll table-cards enr-revalidation-table">
         <table className="brand-table">
           <thead>
             <tr>

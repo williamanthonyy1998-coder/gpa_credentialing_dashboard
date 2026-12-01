@@ -56,7 +56,7 @@ export default function ProviderCredentialingProfile() {
       {error && <div className="error banner">{error}</div>}
       {profile && (
         <>
-          <div className="banner" style={{ background: '#f4f7fb', padding: 12, marginBottom: 12 }}>
+          <div className="banner banner-info" style={{ padding: 12, marginBottom: 12 }}>
             <strong>Overall: {profile.readiness?.overall || '—'}</strong>
             <div className="muted" style={{ marginTop: 4 }}>{profile.disclaimer}</div>
           </div>

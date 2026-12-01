@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AlertTriangle, CreditCard, FileText, Flag, MessageSquare, Pencil, Plus, RefreshCw, Search, UserCheck, X } from 'lucide-react';
 import api from '../../api/client';
+import { readStoredJson } from '../../utils/storage';
 import PageHeader from '../../components/common/PageHeader';
 import StatusBadge from '../../components/common/StatusBadge';
 import IconButton, { RowActions } from '../../components/common/IconButton';
@@ -134,7 +135,7 @@ function personLabel(p) {
 }
 
 export default function EnrollmentsPage({ organizationId: scopedOrganizationId } = {}) {
-  const user = useMemo(() => JSON.parse(localStorage.getItem('credentialing_user') || '{}'), []);
+  const user = useMemo(() => readStoredJson('credentialing_user', {}), []);
   const canBulkAssign = BULK_ASSIGN_ROLES.has(user.role);
   const canCreate = CREATE_ROLES.has(user.role);
   const canEdit = EDIT_ROLES.has(user.role);
@@ -550,7 +551,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
   }
 
   async function saveDetail(e) {
-    e.preventDefault();
+    e?.preventDefault?.();
     if (!detail?.id || !editForm) return;
     setSaving(true);
     setEditError('');
@@ -680,7 +681,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
   );
 
   return (
-    <div className="page enr-page">
+    <div className={`page enr-page${organizationId ? ' org-record-page' : ''}`}>
       <PageHeader
         eyebrow="PAYER ENROLLMENT"
         title="Credentialing Enrollments"
@@ -690,6 +691,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
           { label: 'Enrollments' }
         ]}
         back={{ label: 'Back', fallbackHref: null, autoLabel: true, hideIfNoTarget: true, listKey: 'enrollments' }}
+        embedded={Boolean(organizationId)}
         actions={(
           <>
             {canCreate && (
@@ -1029,9 +1031,9 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
               <button type="button" className="icon-button" onClick={() => setCreateOpen(false)}><X size={20} /></button>
             </div>
             {createError && <div className="error banner" style={{ margin: '0 24px 12px' }}>{createError}</div>}
-            <div className="form-grid" style={{ padding: '0 24px 12px' }}>
+            <div className="form-grid enr-create-grid" style={{ padding: '0 24px 12px' }}>
               <label>
-                Search payers
+                <span className="enr-field-label">Search payers</span>
                 <input
                   value={createForm.payerSearch}
                   onChange={e => updateCreate({ payerSearch: e.target.value })}
@@ -1039,7 +1041,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
                 />
               </label>
               <label>
-                Payer <span className="req">*</span>
+                <span className="enr-field-label">Payer <span className="req">*</span></span>
                 <select
                   required
                   value={createForm.payerId}
@@ -1056,7 +1058,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
                 </select>
               </label>
               <label>
-                Search plans
+                <span className="enr-field-label">Search plans</span>
                 <input
                   value={createForm.planSearch}
                   onChange={e => updateCreate({ planSearch: e.target.value })}
@@ -1065,7 +1067,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
                 />
               </label>
               <label>
-                Payer Plan <span className="req">*</span>
+                <span className="enr-field-label">Payer Plan <span className="req">*</span></span>
                 <select
                   required
                   value={createForm.payerPlanId}
@@ -1079,7 +1081,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
                 </select>
               </label>
               <label>
-                Practice
+                <span className="enr-field-label">Practice</span>
                 <select
                   value={createForm.practiceId}
                   onChange={e => updateCreate({
@@ -1097,7 +1099,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
                 </select>
               </label>
               <label>
-                Facility <span className="req">*</span>
+                <span className="enr-field-label">Facility <span className="req">*</span></span>
                 <select
                   required
                   value={createForm.facilityId}
@@ -1110,7 +1112,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
                 </select>
               </label>
               <label>
-                Provider <span className="muted">(optional)</span>
+                <span className="enr-field-label">Provider <span className="muted">(optional)</span></span>
                 <select
                   value={createForm.providerId}
                   onChange={e => updateCreate({ providerId: e.target.value })}
@@ -1123,7 +1125,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
                 </select>
               </label>
               <label>
-                Subject / Application Name
+                <span className="enr-field-label">Subject / Application Name</span>
                 <input
                   value={createForm.subject}
                   onChange={e => updateCreate({ subject: e.target.value })}
@@ -1131,7 +1133,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
                 />
               </label>
               <label>
-                Assigned To
+                <span className="enr-field-label">Assigned To</span>
                 <select
                   value={createForm.assignedTo}
                   onChange={e => updateCreate({ assignedTo: e.target.value })}
@@ -1143,7 +1145,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
                 </select>
               </label>
               <label>
-                Status
+                <span className="enr-field-label">Status</span>
                 <select
                   value={createForm.status}
                   onChange={e => updateCreate({ status: e.target.value })}
@@ -1154,7 +1156,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
                 </select>
               </label>
               <label>
-                Submitted Date
+                <span className="enr-field-label">Submitted Date</span>
                 <input
                   type="date"
                   value={createForm.submittedAt}
@@ -1162,7 +1164,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
                 />
               </label>
               <label>
-                Next Follow-up Date
+                <span className="enr-field-label">Next Follow-up Date</span>
                 <input
                   type="date"
                   value={createForm.nextFollowUpAt}
@@ -1170,7 +1172,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
                 />
               </label>
               <label className="span-2">
-                Notes
+                <span className="enr-field-label">Notes</span>
                 <textarea
                   rows="3"
                   value={createForm.notes}
@@ -1185,7 +1187,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
                   : 'Without a provider, the facility remains the responsible entity.'}
               </span>
               <button type="button" className="secondary" onClick={() => setCreateOpen(false)}>Cancel</button>
-              <button className="primary" disabled={saving}>{saving ? 'Saving…' : 'Create enrollment'}</button>
+              <button type="submit" className="primary" disabled={saving}>{saving ? 'Saving…' : 'Create enrollment'}</button>
             </div>
           </form>
         </div>
@@ -1193,7 +1195,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
 
       {detail && (
         <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && setDetail(null)}>
-          <form className="record-modal enr-detail-modal" onSubmit={saveDetail}>
+          <div className="record-modal enr-detail-modal">
             <div className="modal-heading">
               <div>
                 <span className="eyebrow">EDIT ENROLLMENT</span>
@@ -1205,6 +1207,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
               </div>
               <button type="button" className="icon-button" onClick={() => setDetail(null)}><X size={20} /></button>
             </div>
+            <div className="enr-detail-body">
             {detailLoading || !editForm ? (
               <p className="muted" style={{ padding: '20px 24px' }}>Loading enrollment…</p>
             ) : (
@@ -1228,9 +1231,9 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
                     <span>{assigneeLabel(detail)}</span>
                   </div>
                 </div>
-                <div className="form-grid" style={{ padding: '0 24px 12px' }}>
+                <div className="form-grid enr-edit-grid" style={{ padding: '0 24px 12px' }}>
                   <label>
-                    Payer
+                    <span>Payer</span>
                     <select
                       value={editForm.payerId}
                       onChange={e => updateEdit({
@@ -1246,7 +1249,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
                     </select>
                   </label>
                   <label>
-                    Payer Plan <span className="req">*</span>
+                    <span>Payer Plan <span className="req">*</span></span>
                     <select
                       required
                       value={editForm.payerPlanId}
@@ -1260,7 +1263,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
                     </select>
                   </label>
                   <label>
-                    Practice
+                    <span>Practice</span>
                     <select
                       value={editForm.practiceId}
                       onChange={e => updateEdit({
@@ -1277,7 +1280,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
                     </select>
                   </label>
                   <label>
-                    Facility <span className="req">*</span>
+                    <span>Facility <span className="req">*</span></span>
                     <select
                       required
                       value={editForm.facilityId}
@@ -1291,7 +1294,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
                     </select>
                   </label>
                   <label>
-                    Provider <span className="muted">(optional)</span>
+                    <span>Provider <span className="muted">(optional)</span></span>
                     <select
                       value={editForm.providerId}
                       onChange={e => updateEdit({ providerId: e.target.value })}
@@ -1304,7 +1307,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
                     </select>
                   </label>
                   <label>
-                    Assignee
+                    <span>Assignee</span>
                     <select
                       value={editForm.assignedTo}
                       onChange={e => updateEdit({ assignedTo: e.target.value })}
@@ -1411,16 +1414,19 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
                   enrollmentId={detail.id}
                   canManage={canEdit}
                 />
+              </>
+            )}
+            </div>
+            {!detailLoading && editForm && (
                 <div className="modal-footer">
                   <span className="muted">Application # is read-only. Highlighting does not change status.</span>
                   <button type="button" className="secondary" onClick={() => setDetail(null)}>Close</button>
                   {canEdit && (
-                    <button className="primary" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+                    <button type="button" className="primary" disabled={saving} onClick={saveDetail}>{saving ? 'Saving…' : 'Save'}</button>
                   )}
                 </div>
-              </>
             )}
-          </form>
+          </div>
         </div>
       )}
 

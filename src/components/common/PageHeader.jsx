@@ -8,12 +8,13 @@ export default function PageHeader({
   description,
   actions,
   breadcrumbs,
-  back
+  back,
+  embedded = false
 }) {
   return (
-    <div className="page-heading">
-      <div>
-        {back && (
+    <div className={`page-heading${embedded ? ' page-heading-embedded' : ''}`}>
+      <div className="page-heading-copy">
+        {!embedded && back && (
           <BackButton
             label={back.label || 'Back'}
             fallbackHref={back.fallbackHref && back.fallbackHref !== '/' ? back.fallbackHref : null}
@@ -25,12 +26,12 @@ export default function PageHeader({
             onBeforeNavigate={back.onBeforeNavigate}
           />
         )}
-        {breadcrumbs?.length > 0 && <AppBreadcrumbs crumbs={breadcrumbs} />}
+        {!embedded && breadcrumbs?.length > 0 && <AppBreadcrumbs crumbs={breadcrumbs} />}
         {eyebrow && <span className="eyebrow">{eyebrow}</span>}
         <h1>{title}</h1>
         {description && <p>{description}</p>}
       </div>
-      {actions && <div className="page-heading-actions">{actions}</div>}
+      {actions && <div className="page-heading-actions" role="group" aria-label="Page actions">{actions}</div>}
     </div>
   );
 }

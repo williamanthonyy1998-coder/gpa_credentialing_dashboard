@@ -1,16 +1,13 @@
 import React, { useMemo } from 'react';
 import { Navigate } from 'react-router-dom';
+import { readStoredJson } from '../../utils/storage';
 
 /**
  * Defense-in-depth route guard. Backend authorization remains authoritative.
  * localStorage role is UX-only and must never be trusted for API access.
  */
 function readStoredUser() {
-  try {
-    return JSON.parse(localStorage.getItem('credentialing_user') || '{}');
-  } catch {
-    return {};
-  }
+  return readStoredJson('credentialing_user', {});
 }
 
 function homeForRole(role) {

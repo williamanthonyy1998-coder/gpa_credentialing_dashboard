@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Ban, Download, FileText, FolderOpen, Pencil, Plus, Power, Search, Trash2, Upload, X } from 'lucide-react';
+import { Activity, Ban, CheckCircle2, Clock3, Download, FileText, FolderOpen, Landmark, Pencil, Plus, Power, Search, Trash2, Upload, X } from 'lucide-react';
 import api from '../../api/client';
 import { config } from '../../config/resources';
 import PageHeader from '../../components/common/PageHeader';
@@ -17,13 +17,13 @@ const WORKSPACE_TYPES = new Set(['organizations']);
 function listBreadcrumbs(type, scopedId, orgName) {
   if (scopedId) {
     return [
-      { label: 'Directory', to: '/organizations' },
+      { label: 'Directory', to: '/practices' },
       { label: orgName || 'Organization', to: `/organizations/${scopedId}/overview` },
       { label: config[type]?.title || type }
     ];
   }
   return [
-    { label: 'Directory', to: '/organizations' },
+    { label: 'Directory', to: '/practices' },
     { label: config[type]?.title || type }
   ];
 }
@@ -31,6 +31,7 @@ function listBreadcrumbs(type, scopedId, orgName) {
 export default function RecordPage({ type, scopedId, orgName }) {
   const cfg = config[type];
   const nav = useNavigate();
+  const isPracticeDirectory = type === 'practices' && !scopedId;
   const [searchParams, setSearchParams] = useSearchParams();
   const [rows, setRows] = useState([]);
   const [refs, setRefs] = useState({});
@@ -264,16 +265,26 @@ export default function RecordPage({ type, scopedId, orgName }) {
       hideIfNoTarget: true
     };
 
+  const practiceStats = isPracticeDirectory ? [
+    { label: 'Total practices', value: rows.length, icon: Landmark, tone: 'blue' },
+    { label: 'Active', value: rows.filter(r => r.status === 'ACTIVE').length, icon: CheckCircle2, tone: 'green' },
+    { label: 'Pending', value: rows.filter(r => r.status === 'PENDING').length, icon: Clock3, tone: 'amber' },
+    { label: 'Inactive', value: rows.filter(r => r.status === 'INACTIVE').length, icon: Activity, tone: 'slate' }
+  ] : [];
+
   return (
-    <div className={scopedId ? 'page org-record-page' : 'page'}>
+    <div className={`${scopedId ? 'page org-record-page' : 'page'}${isPracticeDirectory ? ' record-page-practices' : ''}${type === 'organizations' ? ' record-page-organizations' : ''}${type === 'providers' ? ' record-page-providers' : ''}${type === 'payers' ? ' record-page-payers' : ''}`}>
       <PageHeader
         eyebrow="RECORD MANAGEMENT"
         title={cfg.title}
-        description="Manage records, keep key details current, and maintain a clear operational history."
+        description={isPracticeDirectory
+          ? 'Manage practice profiles, organization relationships, and credentialing details in one place.'
+          : 'Manage records, keep key details current, and maintain a clear operational history.'}
         breadcrumbs={listBreadcrumbs(type, scopedId, orgName)}
-        back={back}
+        back={isPracticeDirectory ? undefined : back}
+        embedded={Boolean(scopedId)}
         actions={(
-          <button
+          <button type="button"
             className="primary"
             onClick={() => {
               const path = currentListPath(window.location.pathname, window.location.search);
@@ -296,15 +307,32 @@ export default function RecordPage({ type, scopedId, orgName }) {
           </button>
         )}
       />
+      {isPracticeDirectory && (
+        <section className="practice-summary-grid" aria-label="Practice directory summary">
+          {practiceStats.map(item => {
+            const Icon = item.icon;
+            return (
+              <article className={`practice-summary-card ${item.tone}`} key={item.label}>
+                <span className="practice-summary-icon"><Icon size={18} /></span>
+                <div className="practice-summary-copy">
+                  <span>{item.label}</span>
+                  <strong>{loading ? '—' : item.value}</strong>
+                </div>
+              </article>
+            );
+          })}
+        </section>
+      )}
       {error && <div className="error banner">{error}</div>}
-      <section className="panel table-panel">
-        <div className="table-toolbar">
+      <section className={`panel table-panel${isPracticeDirectory ? ' practice-table-panel' : ''}`}>
+        <div className={`table-toolbar${isPracticeDirectory ? ' practice-table-toolbar' : ''}`}>
+          {isPracticeDirectory && <div className="practice-table-heading"><b>Practice directory</b><span>Browse and manage all registered practices</span></div>}
           <div className="search-box">
             <Search size={17} />
             <input placeholder={cfg.search} value={q} onChange={e => setQ(e.target.value)} aria-label={cfg.search} />
           </div>
           {type === 'providers' ? (
-            <label className="filter-inline" style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 220 }}>
+            <label className="filter-inline provider-specialty-filter">
               <span className="muted" style={{ fontSize: 12 }}>Specialty</span>
               <DirectorySelect
                 resource="specialties"
@@ -321,8 +349,8 @@ export default function RecordPage({ type, scopedId, orgName }) {
           ) : null}
           <span className="record-count">{loading ? 'Loading…' : `${rows.length} records`}</span>
         </div>
-        <div className="table-scroll table-cards">
-          <table>
+        <div className={`table-scroll table-cards${isPracticeDirectory ? ' practice-table-scroll' : ''}${type === 'organizations' ? ' organization-table-scroll' : ''}`}>
+          <table className={type === 'providers' ? 'provider-record-table' : type === 'payers' ? 'payer-record-table' : undefined}>
             <thead>
               <tr>
                 {cfg.columns.map(c => (
@@ -396,7 +424,7 @@ export default function RecordPage({ type, scopedId, orgName }) {
                       >
                         {c[0] === 'status'
                           ? <StatusBadge value={raw} />
-                          : <CellText strong={isPrimary} title={text}>{text}</CellText>}
+                          : <CellText strong={isPrimary} title={text} multiline={(isPracticeDirectory && ['name', 'legalName', 'organization.legalName'].includes(c[0])) || (type === 'organizations' && ['legalName', 'dba'].includes(c[0]))}>{text}</CellText>}
                       </td>
                     );
                   })}
@@ -446,7 +474,7 @@ export default function RecordPage({ type, scopedId, orgName }) {
 
       {modal && (
         <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && setModal(false)}>
-          <form className="record-modal" onSubmit={save}>
+          <form className={`record-modal resource-record-modal resource-record-modal-${type}`} onSubmit={save}>
             <div className="modal-heading">
               <div>
                 <span className="eyebrow">{editing ? 'UPDATE RECORD' : 'NEW RECORD'}</span>
@@ -507,7 +535,7 @@ export default function RecordPage({ type, scopedId, orgName }) {
             <div className="modal-footer">
               <span className="muted">Required browser fields must be completed before saving.</span>
               <button type="button" className="secondary" onClick={() => setModal(false)}>Cancel</button>
-              <button className="primary" disabled={saving}>{saving ? 'Saving…' : editing ? 'Save changes' : 'Create record'}</button>
+              <button type="submit" className="primary" disabled={saving}>{saving ? 'Saving…' : editing ? 'Save changes' : 'Create record'}</button>
             </div>
           </form>
         </div>

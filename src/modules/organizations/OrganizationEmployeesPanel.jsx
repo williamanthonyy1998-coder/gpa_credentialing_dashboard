@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom';
 import { Plus, RefreshCw, Search, UserMinus } from 'lucide-react';
 import api from '../../api/client';
 import StatusBadge from '../../components/common/StatusBadge';
+import { readStoredJson } from '../../utils/storage';
 
 const STATUS_OPTIONS = ['ACTIVE', 'INACTIVE', 'PENDING', 'TERMINATED'];
 
 export default function OrganizationEmployeesPanel({ organizationId, orgName }) {
-  const user = useMemo(() => JSON.parse(localStorage.getItem('credentialing_user') || '{}'), []);
+  const user = useMemo(() => readStoredJson('credentialing_user', {}), []);
   const [items, setItems] = useState([]);
   const [canManage, setCanManage] = useState(false);
   const [assignable, setAssignable] = useState([]);
@@ -102,15 +103,15 @@ export default function OrganizationEmployeesPanel({ organizationId, orgName }) 
 
   return (
     <div className="page org-record-page">
-      <div className="panel-heading">
-        <div>
+      <div className="panel-heading org-employee-heading">
+        <div className="org-employee-heading-copy">
           <h2>Employees &amp; HR</h2>
           <p>
             Organization HR assignments for {orgName || 'this organization'}. Assignments do not grant
             portal access — authorization remains on UserOrganization membership.
           </p>
         </div>
-        <div className="row gap">
+        <div className="org-employee-actions">
           <button type="button" className="secondary" onClick={load}><RefreshCw size={15} /> Refresh</button>
           {canManage && (
             <button type="button" className="primary" onClick={openAssign}><Plus size={16} /> Assign employee</button>
@@ -118,25 +119,23 @@ export default function OrganizationEmployeesPanel({ organizationId, orgName }) 
         </div>
       </div>
 
-      <div className="toolbar row gap wrap" style={{ marginBottom: '1rem' }}>
-        <label className="grow">
-          <span className="sr-only">Search</span>
-          <div className="row gap" style={{ alignItems: 'center' }}>
-            <Search size={16} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email, title…" />
-          </div>
+      <div className="org-employee-toolbar">
+        <label className="org-employee-search">
+          <Search size={16} aria-hidden="true" />
+          <span className="sr-only">Search employees</span>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email, title…" />
         </label>
         <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Employment status">
           <option value="">All statuses</option>
           {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>)}
         </select>
-        <input value={department} onChange={(e) => setDepartment(e.target.value)} placeholder="Department" />
-        <button type="button" className="secondary" onClick={load}>Apply</button>
+        <input className="org-employee-department" value={department} onChange={(e) => setDepartment(e.target.value)} placeholder="Filter by department" />
+        <button type="button" className="secondary org-employee-apply" onClick={load}>Apply filters</button>
       </div>
 
       {error && <div className="error banner">{error}</div>}
 
-      <div className="table-wrap panel">
+      <div className="table-wrap panel org-employee-table">
         <table>
           <thead>
             <tr>
@@ -212,10 +211,13 @@ export default function OrganizationEmployeesPanel({ organizationId, orgName }) 
 
       {modal && (
         <div className="modal-backdrop" role="dialog" aria-modal="true">
-          <form className="modal panel" onSubmit={save}>
-            <h3>{editing ? 'Update assignment' : 'Assign existing employee'}</h3>
+          <form className="modal panel org-employee-assignment-modal" onSubmit={save}>
+            <div className="org-assignment-modal-heading">
+              <div><span className="eyebrow">ORGANIZATION HR</span><h3>{editing ? 'Update assignment' : 'Assign existing employee'}</h3></div>
+              <button type="button" className="ghost-btn" aria-label="Close assignment form" onClick={() => { setModal(false); setEditing(null); }}>×</button>
+            </div>
             {!editing && (
-              <label>Employee
+              <label className="org-assignment-field org-assignment-field--employee">Employee
                 <select name="userId" required defaultValue="">
                   <option value="" disabled>Select employee…</option>
                   {available.map((u) => (
@@ -226,30 +228,30 @@ export default function OrganizationEmployeesPanel({ organizationId, orgName }) 
                 </select>
               </label>
             )}
-            <label>Department
+            <label className="org-assignment-field">Department
               <input name="department" defaultValue={editing?.department || ''} />
             </label>
-            <label>Job title
+            <label className="org-assignment-field">Job title
               <input name="jobTitle" defaultValue={editing?.jobTitle || ''} />
             </label>
-            <label>Status
+            <label className="org-assignment-field">Status
               <select name="employmentStatus" defaultValue={editing?.employmentStatus || 'ACTIVE'}>
                 {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
             </label>
-            <label>Responsibilities
+            <label className="org-assignment-field org-assignment-field--responsibilities">Responsibilities
               <textarea name="responsibilities" rows={3} defaultValue={editing?.responsibilities || ''} />
             </label>
-            <div className="row gap">
-              <label className="grow">Effective from
+            <div className="org-assignment-dates">
+              <label className="org-assignment-field">Effective from
                 <input type="date" name="effectiveFrom" defaultValue={editing?.effectiveFrom ? String(editing.effectiveFrom).slice(0, 10) : ''} />
               </label>
-              <label className="grow">Effective to
+              <label className="org-assignment-field">Effective to
                 <input type="date" name="effectiveTo" defaultValue={editing?.effectiveTo ? String(editing.effectiveTo).slice(0, 10) : ''} />
               </label>
             </div>
-            <div className="row gap end">
-              <button type="button" className="ghost-btn" onClick={() => { setModal(false); setEditing(null); }}>Cancel</button>
+            <div className="org-assignment-footer">
+              <button type="button" className="secondary" onClick={() => { setModal(false); setEditing(null); }}>Cancel</button>
               <button type="submit" className="primary" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
             </div>
           </form>

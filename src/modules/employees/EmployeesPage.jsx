@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { readStoredJson } from '../../utils/storage';
 import { useSearchParams } from 'react-router-dom';
 import { Check, Clock, Pencil, Plus, Search, ShieldCheck, X } from 'lucide-react';
 import api from '../../api/client';
 import PageHeader from '../../components/common/PageHeader';
 import StatusBadge from '../../components/common/StatusBadge';
 import IconButton, { RowActions } from '../../components/common/IconButton';
+import Modal from '../../components/common/Modal';
 import { fmt } from '../../utils/format';
 
 const MANAGER_ROLES = ['ADMIN', 'CREDENTIALING_MANAGER'];
@@ -15,11 +17,14 @@ function LeaveAttendancePanel({ user, isManager, activeTab }) {
   const [balances, setBalances] = useState([]);
   const [attendance, setAttendance] = useState([]);
   const [tabError, setTabError] = useState('');
+  const [tabLoading, setTabLoading] = useState(false);
   const [leaveBusy, setLeaveBusy] = useState('');
   const [attBusy, setAttBusy] = useState('');
   const [leaveForm, setLeaveForm] = useState({ leaveTypeId: '', startDate: '', endDate: '', reason: '' });
 
   async function loadLeave() {
+    setTabLoading(true);
+    setTabError('');
     try {
       const params = isManager ? {} : { mine: 1 };
       const [list, types, bal] = await Promise.all([
@@ -27,21 +32,27 @@ function LeaveAttendancePanel({ user, isManager, activeTab }) {
         api.get('/leave/types'),
         api.get('/leave/balances')
       ]);
-      setLeaveRows(list.data);
-      setLeaveTypes(types.data);
-      setBalances(bal.data);
+      setLeaveRows(Array.isArray(list.data) ? list.data : []);
+      setLeaveTypes(Array.isArray(types.data) ? types.data : []);
+      setBalances(Array.isArray(bal.data) ? bal.data : []);
     } catch (e) {
       setTabError(e.response?.data?.error || 'Could not load leave data.');
+    } finally {
+      setTabLoading(false);
     }
   }
 
   async function loadAttendance() {
+    setTabLoading(true);
+    setTabError('');
     try {
       const params = isManager ? { limit: 100 } : { mine: 1, limit: 100 };
       const r = await api.get('/attendance', { params });
-      setAttendance(r.data);
+      setAttendance(Array.isArray(r.data) ? r.data : []);
     } catch (e) {
       setTabError(e.response?.data?.error || 'Could not load attendance.');
+    } finally {
+      setTabLoading(false);
     }
   }
 
@@ -111,14 +122,14 @@ function LeaveAttendancePanel({ user, isManager, activeTab }) {
       {tabError && <div className="error banner">{tabError}</div>}
 
       {activeTab === 'leave' && (
-      <section className="panel" style={{ marginBottom: 16 }}>
+      <section className="panel employee-leave-panel" style={{ marginBottom: 16 }}>
         <div className="panel-heading">
           <div>
             <h2>Leave</h2>
             <p>Submit requests and track balances.</p>
           </div>
         </div>
-        <div style={{ padding: '0 18px 18px' }}>
+        <div className="employee-leave-content" style={{ padding: '0 18px 18px' }}>
           {balances.length > 0 && (
             <div className="metric-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(140px, 100%), 1fr))', marginBottom: 14 }}>
               {balances.map((b) => (
@@ -130,7 +141,7 @@ function LeaveAttendancePanel({ user, isManager, activeTab }) {
               ))}
             </div>
           )}
-          <form className="form-grid" onSubmit={submitLeave}>
+          <form className="form-grid employee-leave-form" onSubmit={submitLeave}>
             <label>Leave type
               <select
                 required
@@ -145,9 +156,9 @@ function LeaveAttendancePanel({ user, isManager, activeTab }) {
               <input type="date" required value={leaveForm.startDate} onChange={(e) => setLeaveForm(f => ({ ...f, startDate: e.target.value }))} />
             </label>
             <label>End date
-              <input type="date" required value={leaveForm.endDate} onChange={(e) => setLeaveForm(f => ({ ...f, endDate: e.target.value }))} />
+              <input type="date" required min={leaveForm.startDate || undefined} value={leaveForm.endDate} onChange={(e) => setLeaveForm(f => ({ ...f, endDate: e.target.value }))} />
             </label>
-            <label className="span-2">Reason
+            <label className="employee-leave-reason">Reason
               <textarea rows={2} value={leaveForm.reason} onChange={(e) => setLeaveForm(f => ({ ...f, reason: e.target.value }))} />
             </label>
             <p className="span-2">
@@ -157,7 +168,7 @@ function LeaveAttendancePanel({ user, isManager, activeTab }) {
             </p>
           </form>
         </div>
-        <div className="table-scroll table-cards">
+        <div className="table-scroll table-cards employee-leave-table">
           <table>
             <thead>
               <tr>
@@ -169,7 +180,7 @@ function LeaveAttendancePanel({ user, isManager, activeTab }) {
               </tr>
             </thead>
             <tbody>
-              {leaveRows.map(r => (
+              {!tabLoading && leaveRows.map(r => (
                 <tr key={r.id}>
                   <td data-label="Employee">
                     <span className="cell-clip cell-strong" title={r.user?.name || '—'}>{r.user?.name}</span>
@@ -201,7 +212,8 @@ function LeaveAttendancePanel({ user, isManager, activeTab }) {
                   </td>
                 </tr>
               ))}
-              {!leaveRows.length && <tr><td colSpan="5" className="table-empty">No leave requests yet.</td></tr>}
+              {tabLoading && <tr><td colSpan="5" className="table-empty">Loading leave requests…</td></tr>}
+              {!tabLoading && !leaveRows.length && <tr><td colSpan="5" className="table-empty">No leave requests yet.</td></tr>}
             </tbody>
           </table>
         </div>
@@ -216,10 +228,10 @@ function LeaveAttendancePanel({ user, isManager, activeTab }) {
             <p>Check in for today and review recent history{isManager ? ' (all employees).' : '.'}</p>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="secondary" disabled={!!attBusy} onClick={checkIn}>
+            <button type="button" className="secondary" disabled={!!attBusy || tabLoading} onClick={checkIn}>
               <Clock size={14} /> {attBusy === 'in' ? 'Checking in…' : 'Check in'}
             </button>
-            <button type="button" className="primary" disabled={!!attBusy} onClick={checkOut}>
+            <button type="button" className="primary" disabled={!!attBusy || tabLoading} onClick={checkOut}>
               {attBusy === 'out' ? 'Checking out…' : 'Check out'}
             </button>
           </div>
@@ -236,7 +248,7 @@ function LeaveAttendancePanel({ user, isManager, activeTab }) {
               </tr>
             </thead>
             <tbody>
-              {attendance.map(r => (
+              {!tabLoading && attendance.map(r => (
                 <tr key={r.id}>
                   <td className="col-date" data-label="Date">{fmt(r.workDate)}</td>
                   <td data-label="Employee">
@@ -247,7 +259,8 @@ function LeaveAttendancePanel({ user, isManager, activeTab }) {
                   <td className="col-num" data-label="Worked (min)">{r.workedMinutes ?? '—'}</td>
                 </tr>
               ))}
-              {!attendance.length && <tr><td colSpan="5" className="table-empty">No attendance records yet.</td></tr>}
+              {tabLoading && <tr><td colSpan="5" className="table-empty">Loading attendance…</td></tr>}
+              {!tabLoading && !attendance.length && <tr><td colSpan="5" className="table-empty">No attendance records yet.</td></tr>}
             </tbody>
           </table>
         </div>
@@ -260,8 +273,11 @@ function LeaveAttendancePanel({ user, isManager, activeTab }) {
 export default function EmployeesPage({ organizationId }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get('tab') || 'directory';
-  const user = useMemo(() => JSON.parse(localStorage.getItem('credentialing_user') || '{}'), []);
+  const user = useMemo(() => readStoredJson('credentialing_user', {}), []);
   const isManager = MANAGER_ROLES.includes(user.role);
+  const employeeRoleOptions = user.role === 'ADMIN'
+    ? ['ADMIN', 'CREDENTIALING_MANAGER', 'CREDENTIALING_SPECIALIST', 'ENROLLMENT_SPECIALIST', 'APPROVER', 'AUDITOR', 'READ_ONLY']
+    : ['CREDENTIALING_MANAGER', 'CREDENTIALING_SPECIALIST', 'ENROLLMENT_SPECIALIST', 'APPROVER', 'AUDITOR', 'READ_ONLY'];
 
   const [rows, setRows] = useState([]);
   const [managers, setManagers] = useState([]);
@@ -270,6 +286,7 @@ export default function EmployeesPage({ organizationId }) {
   const [error, setError] = useState('');
   const [created, setCreated] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const filteredRows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -289,12 +306,17 @@ export default function EmployeesPage({ organizationId }) {
   }
 
   async function load() {
+    setLoading(true);
+    setError('');
     try {
       const r = await api.get('/employees');
-      setRows(r.data);
-      setManagers(r.data.filter(x => MANAGER_ROLES.includes(x.role)));
+      const employeeRows = Array.isArray(r.data) ? r.data : [];
+      setRows(employeeRows);
+      setManagers(employeeRows.filter(x => x.active && MANAGER_ROLES.includes(x.role)));
     } catch (e) {
       setError(e.response?.data?.error || 'Could not load employees.');
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -358,9 +380,9 @@ export default function EmployeesPage({ organizationId }) {
 
       {!organizationId && (
         <div className="tab-row" role="tablist" aria-label="Employee sections">
-          <button type="button" className={`tab-btn ${tab === 'directory' ? 'active' : ''}`} onClick={() => setTab('directory')}>Directory</button>
-          <button type="button" className={`tab-btn ${tab === 'leave' ? 'active' : ''}`} onClick={() => setTab('leave')}>Leave</button>
-          <button type="button" className={`tab-btn ${tab === 'attendance' ? 'active' : ''}`} onClick={() => setTab('attendance')}>Attendance</button>
+          <button type="button" role="tab" aria-selected={tab === 'directory'} className={`tab-btn ${tab === 'directory' ? 'active' : ''}`} onClick={() => setTab('directory')}>Directory</button>
+          <button type="button" role="tab" aria-selected={tab === 'leave'} className={`tab-btn ${tab === 'leave' ? 'active' : ''}`} onClick={() => setTab('leave')}>Leave</button>
+          <button type="button" role="tab" aria-selected={tab === 'attendance'} className={`tab-btn ${tab === 'attendance' ? 'active' : ''}`} onClick={() => setTab('attendance')}>Attendance</button>
         </div>
       )}
 
@@ -371,7 +393,7 @@ export default function EmployeesPage({ organizationId }) {
           <div>
             <b>Employee account created</b>
             <span>
-              {created.email} · Employee ID: <strong>{created.employeeCode}</strong> · Welcome email with a system-generated temporary password was sent successfully.
+              {created.email} · Employee ID: <strong>{created.employeeCode}</strong> · {created.emailSent ? 'Welcome email sent successfully.' : 'Account created, but the welcome email could not be confirmed. Please verify email delivery.'}
             </span>
           </div>
           <button type="button" className="small-action" onClick={() => setCreated(null)}>Dismiss</button>
@@ -394,10 +416,20 @@ export default function EmployeesPage({ organizationId }) {
                 aria-label="Search employees"
               />
             </div>
-            <span className="record-count">{filteredRows.length} of {rows.length}</span>
+            <span className="record-count">{loading ? 'Loading…' : `${filteredRows.length} of ${rows.length}`}</span>
           </div>
-          <div className="table-scroll table-cards">
-            <table>
+          <div className="table-scroll table-cards employee-directory-table-scroll">
+            <table className="employee-directory-table">
+              <colgroup>
+                <col className="employee-col-name" />
+                <col className="employee-col-id" />
+                <col className="employee-col-department" />
+                <col className="employee-col-job" />
+                <col className="employee-col-role" />
+                <col className="employee-col-manager" />
+                <col className="employee-col-status" />
+                <col className="employee-col-actions" />
+              </colgroup>
               <thead>
                 <tr>
                   <th>Employee</th>
@@ -411,24 +443,26 @@ export default function EmployeesPage({ organizationId }) {
                 </tr>
               </thead>
               <tbody>
-                {filteredRows.map(r => {
+                {loading && <tr><td colSpan="8" className="table-empty">Loading employees…</td></tr>}
+                {!loading && filteredRows.map(r => {
                   const managerName = r.managerId ? (rows.find(x => x.id === r.managerId)?.name || '—') : '—';
                   const role = r.role?.replaceAll('_', ' ') || '—';
                   return (
                   <tr key={r.id}>
-                    <td data-label="Employee">
-                      <span className="cell-clip cell-strong" title={r.name}>{r.name}</span>
-                      {r.email ? <br /> : null}
-                      {r.email ? <small className="muted cell-clip" title={r.email}>{r.email}</small> : null}
+                    <td className="employee-name-cell" data-label="Employee">
+                      <div className="employee-identity">
+                        <strong title={r.name || '—'}>{r.name || '—'}</strong>
+                        {r.email && <small title={r.email}>{r.email}</small>}
+                      </div>
                     </td>
-                    <td className="col-narrow" data-label="Employee ID"><span className="cell-clip" title={r.employeeCode || '—'}>{r.employeeCode || '—'}</span></td>
-                    <td className="col-mid" data-label="Department"><span className="cell-clip" title={r.department || '—'}>{r.department || '—'}</span></td>
-                    <td data-label="Job Title"><span className="cell-clip" title={r.jobTitle || '—'}>{r.jobTitle || '—'}</span></td>
-                    <td className="col-mid" data-label="Role"><span className="cell-clip" title={role}>{role}</span></td>
-                    <td className="col-mid" data-label="Manager"><span className="cell-clip" title={managerName}>{managerName}</span></td>
+                    <td className="employee-id-cell" data-label="Employee ID"><span title={r.employeeCode || 'Not assigned'}>{r.employeeCode || '—'}</span></td>
+                    <td data-label="Department"><span className="employee-detail-text" title={r.department || 'Not assigned'}>{r.department || '—'}</span></td>
+                    <td data-label="Job Title"><span className="employee-detail-text" title={r.jobTitle || 'Not assigned'}>{r.jobTitle || '—'}</span></td>
+                    <td className="employee-role-cell" data-label="Role"><span title={role}>{role}</span></td>
+                    <td data-label="Manager"><span className="employee-detail-text" title={managerName === '—' ? 'No manager assigned' : managerName}>{managerName}</span></td>
                     <td className="col-status" data-label="Status"><StatusBadge value={r.active ? 'ACTIVE' : 'INACTIVE'} /></td>
                     <td className="col-actions" data-label="Actions">
-                      {isManager ? (
+                      {isManager && (user.role === 'ADMIN' || r.role !== 'ADMIN') ? (
                         <RowActions>
                           <IconButton
                             icon={Pencil}
@@ -444,7 +478,7 @@ export default function EmployeesPage({ organizationId }) {
                   </tr>
                   );
                 })}
-                {!filteredRows.length && (
+                {!loading && !filteredRows.length && (
                   <tr>
                     <td colSpan="8" className="table-empty">
                       {rows.length ? 'No employees match your search.' : 'No employees yet. Add your first employee.'}
@@ -458,51 +492,56 @@ export default function EmployeesPage({ organizationId }) {
       )}
 
       {modal && (
-        <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && setModal(false)}>
-          <form className="record-modal" onSubmit={save}>
-            <div className="modal-heading">
-              <div>
-                <span className="eyebrow">TEAM ACCOUNT</span>
-                <h2>{editing ? 'Edit Employee' : 'Add Employee'}</h2>
-              </div>
-              <button type="button" className="icon-button" onClick={() => setModal(false)} aria-label="Close"><X /></button>
-            </div>
-            <div className="form-grid">
-              <label>Full Name<input name="name" required defaultValue={editing?.name || ''} /></label>
-              <label>Email<input type="email" name="email" required defaultValue={editing?.email || ''} /></label>
-              {!editing && (
-                <div className="field-help span-2">
-                  A secure temporary password and unique Employee ID will be generated automatically. Login details will be emailed to the employee.
-                </div>
-              )}
-              {editing && <label>Employee ID<input value={editing?.employeeCode || '—'} readOnly /></label>}
-              <label>Phone<input name="phone" defaultValue={editing?.phone || ''} /></label>
-              <label>Department<input name="department" required defaultValue={editing?.department || 'Credentialing'} /></label>
-              <label>Job Title<input name="jobTitle" required defaultValue={editing?.jobTitle || 'Specialist'} /></label>
-              <label>Role
-                <select name="role" defaultValue={editing?.role || 'CREDENTIALING_SPECIALIST'}>
-                  {['ADMIN', 'CREDENTIALING_MANAGER', 'CREDENTIALING_SPECIALIST', 'ENROLLMENT_SPECIALIST', 'APPROVER', 'AUDITOR', 'READ_ONLY'].map(v => (
-                    <option key={v} value={v}>{v.replaceAll('_', ' ')}</option>
-                  ))}
-                </select>
-              </label>
-              <label>Reporting Manager
-                <select name="managerId" defaultValue={editing?.managerId || ''}>
-                  <option value="">No manager</option>
-                  {managers.filter(x => x.id !== editing?.id).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
-                </select>
-              </label>
-              <label className="span-2">
-                <span><input type="checkbox" name="active" defaultChecked={editing?.active ?? true} /> Active employee (can sign in)</span>
-              </label>
-            </div>
-            <div className="modal-footer">
-              <span className="muted">{editing ? 'Employee ID is system-generated and cannot be edited.' : 'Credentials are generated securely and delivered by email.'}</span>
+        <Modal
+          className="employee-form-modal"
+          wide
+          eyebrow="TEAM ACCOUNT"
+          title={editing ? 'Edit Employee' : 'Add Employee'}
+          onClose={() => setModal(false)}
+          footer={(
+            <>
+              <span className="muted">{editing ? 'Employee ID is system-generated and cannot be edited.' : 'Onboarding instructions are sent by email when delivery is available.'}</span>
               <button type="button" className="secondary" onClick={() => setModal(false)}>Cancel</button>
-              <button className="primary" disabled={saving}>{saving ? 'Saving…' : 'Save Employee'}</button>
-            </div>
+              <button type="submit" form="employee-record-form" className="primary" disabled={saving}>
+                {saving ? 'Saving…' : 'Save Employee'}
+              </button>
+            </>
+          )}
+        >
+          <form id="employee-record-form" className="form-grid employee-form-grid" onSubmit={save}>
+            <label>Full Name<input name="name" required defaultValue={editing?.name || ''} /></label>
+            <label>Email<input type="email" name="email" required defaultValue={editing?.email || ''} /></label>
+            {!editing && (
+              <div className="field-help span-2">
+                A unique Employee ID will be generated automatically. Onboarding instructions will be emailed when email delivery is available.
+              </div>
+            )}
+            {editing && <label>Employee ID<input value={editing?.employeeCode || '—'} readOnly /></label>}
+            <label>Phone<input name="phone" defaultValue={editing?.phone || ''} /></label>
+            <label>Department<input name="department" required defaultValue={editing?.department || 'Credentialing'} /></label>
+            <label>Job Title<input name="jobTitle" required defaultValue={editing?.jobTitle || 'Specialist'} /></label>
+            <label>Role
+              <select name="role" defaultValue={editing?.role || 'CREDENTIALING_SPECIALIST'}>
+                {employeeRoleOptions.map(v => <option key={v} value={v}>{v.replaceAll('_', ' ')}</option>)}
+              </select>
+            </label>
+            <label>Reporting Manager
+              <select name="managerId" defaultValue={editing?.managerId || ''}>
+                <option value="">No manager</option>
+                {managers.filter(x => x.id !== editing?.id).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
+              </select>
+            </label>
+            <label className="employee-active-field">
+              <span className="employee-active-control">
+                <input type="checkbox" name="active" defaultChecked={editing?.active ?? true} />
+                <span className="employee-active-copy">
+                  <strong>Active employee</strong>
+                  <small>Allow this employee to sign in</small>
+                </span>
+              </span>
+            </label>
           </form>
-        </div>
+        </Modal>
       )}
 
     </div>

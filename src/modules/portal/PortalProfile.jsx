@@ -58,7 +58,7 @@ export default function PortalProfile() {
         breadcrumbs={[{ label: 'Portal', to: '/portal' }, { label: 'Profile' }]}
       />
       {error && <div className="error banner">{error}</div>}
-      {message && <div className="banner" style={{ background: '#eef8f1', padding: 12 }}>{message}</div>}
+      {message && <div className="banner banner-success" style={{ padding: 12 }}>{message}</div>}
       <form className="panel form-grid" style={{ padding: 16 }} onSubmit={save}>
         <label>Account name<input value={form.name} disabled /></label>
         <label>Status<div><StatusBadge value={form.status} /></div></label>
@@ -67,7 +67,7 @@ export default function PortalProfile() {
         <label>Contact email<input type="email" value={form.primaryContactEmail} onChange={(e) => setForm({ ...form, primaryContactEmail: e.target.value })} /></label>
         <label>Contact phone<input value={form.primaryContactPhone} onChange={(e) => setForm({ ...form, primaryContactPhone: e.target.value })} /></label>
         <div className="span-2">
-          <button className="primary" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</button>
+          <button type="submit" className="primary" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</button>
         </div>
       </form>
     </div>

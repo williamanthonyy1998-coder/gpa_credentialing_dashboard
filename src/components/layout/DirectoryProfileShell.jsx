@@ -1,3 +1,5 @@
+import { showToast } from '../../utils/toast';
+import { copyText } from '../../utils/clipboard';
 import React, { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -107,14 +109,20 @@ export default function DirectoryProfileShell({
     { key: 'alerts', label: 'Alerts', icon: Bell, onClick: () => nav('/credentials') },
     { key: 'settings', label: 'Settings', icon: Settings, onClick: () => onStepChange?.('basic') },
     { key: 'addProvider', label: 'Add Provider', icon: UserPlus, onClick: () => nav('/providers/new/profile') },
-    { key: 'share', label: 'Share', icon: Share2, onClick: () => { navigator.clipboard?.writeText(window.location.href); } }
+    { key: 'share', label: 'Share', icon: Share2, onClick: async () => {
+      try { await copyText(window.location.href); showToast('Profile link copied.'); }
+      catch { showToast('Unable to copy the link. Please copy the URL from your browser.', 'error'); }
+    } }
   ];
 
   const facilityQuick = quickActions || [
     { key: 'w9', label: 'W-9 Form', icon: FileText, onClick: () => selectedFacilityId && nav(`/facilities/${selectedFacilityId}/credentials`) },
     { key: 'credentials', label: 'Credentials', icon: FileText, onClick: () => selectedFacilityId && nav(`/facilities/${selectedFacilityId}/credentials`) },
     { key: 'enrollments', label: 'Enrollments', icon: FileText, onClick: () => nav('/enrollments') },
-    { key: 'share', label: 'Share', icon: Share2, onClick: () => { navigator.clipboard?.writeText(window.location.href); } },
+    { key: 'share', label: 'Share', icon: Share2, onClick: async () => {
+      try { await copyText(window.location.href); showToast('Profile link copied.'); }
+      catch { showToast('Unable to copy the link. Please copy the URL from your browser.', 'error'); }
+    } },
     { key: 'alerts', label: 'Alerts', icon: Bell, onClick: () => selectedFacilityId && nav(`/facilities/${selectedFacilityId}/credentials`) },
     { key: 'activity', label: 'Activity', icon: Activity, onClick: () => nav('/audit') },
     { key: 'settings', label: 'Settings', icon: Settings, onClick: () => onStepChange?.('basic') }
@@ -126,7 +134,7 @@ export default function DirectoryProfileShell({
 
   return (
     <div className="dir-main">
-      <header className="dir-top">
+      <header className={`dir-top dir-top-${String(entityType).toLowerCase()}${entityType === 'PRACTICE' ? ' dir-top-practice' : ''}`}>
         <div className="dir-top-left">
           <BackButton
             label={resolvedBackLabel}
@@ -141,17 +149,34 @@ export default function DirectoryProfileShell({
               return true;
             }}
           />
-          <div className="dir-avatar">{(title || 'P').slice(0, 1).toUpperCase()}</div>
-          <div>
-            <div className="dir-entity-tag">
-              {entityType} <span className="dot">•</span>
-              <span className={`status-dot ${isActive ? 'on' : ''}`} />
-              {isActive ? 'ACTIVE' : String(status).replaceAll('_', ' ')}
+          <div className="dir-practice-identity">
+            <div className="dir-avatar">{(title || 'P').slice(0, 1).toUpperCase()}</div>
+            <div className="dir-identity-copy">
+              {entityType === 'PRACTICE' ? (
+                <>
+                  <div className="dir-entity-tag">PRACTICE</div>
+                  <div className="dir-practice-title-row">
+                    <h1 className="dir-title">{title || 'Untitled'}</h1>
+                    <span className={`dir-practice-status ${isActive ? 'is-active' : 'is-inactive'}`}>
+                      <span className={`status-dot ${isActive ? 'on' : ''}`} />
+                      {isActive ? 'Active' : String(status).replaceAll('_', ' ')}
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="dir-entity-tag">
+                    {entityType} <span className="dot">•</span>
+                    <span className={`status-dot ${isActive ? 'on' : ''}`} />
+                    <span className="dir-status-label">{isActive ? 'ACTIVE' : String(status).replaceAll('_', ' ')}</span>
+                  </div>
+                  <h1 className="dir-title">{title || 'Untitled'}</h1>
+                </>
+              )}
             </div>
-            <h1 className="dir-title">{title || 'Untitled'}</h1>
           </div>
         </div>
-        <div className="dir-meta-cards">
+        <div className={`dir-meta-cards${entityType === 'PRACTICE' ? ' dir-meta-cards-practice' : ''}`}>
           <div className="dir-meta"><span>NPI</span><b>{npi || '—'}</b></div>
           <div className="dir-meta"><span>TAX ID</span><b>{taxId || '—'}</b></div>
           <div className={`dir-meta profile ${ringProfile ? 'ring' : ''}`}>
@@ -246,7 +271,7 @@ export default function DirectoryProfileShell({
                     {o.name}
                   </button>
                 ))}
-                {!owners.length && <div className="dir-empty">No owners yet</div>}
+                {!owners.length && <div className="dir-empty owner-empty-state"><strong>No owners added yet</strong><span>Add practice owners to keep ownership details organized.</span></div>}
               </div>
             </div>
           ) : rightMode === 'provider' || rightMode === 'facility' ? (

@@ -70,7 +70,7 @@ export default function ResetPassword() {
               />
             </label>
             {error && <div className="error banner" role="alert">{error}</div>}
-            <button className="primary full" disabled={busy}>{busy ? 'Saving…' : 'Update password'}</button>
+            <button type="submit" className="primary full" disabled={busy}>{busy ? 'Saving…' : 'Update password'}</button>
           </>
         )}
         <p className="muted" style={{ marginTop: 16 }}>

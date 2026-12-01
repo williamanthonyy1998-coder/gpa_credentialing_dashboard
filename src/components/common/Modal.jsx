@@ -1,12 +1,14 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 
-const FOCUSABLE = 'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
 
-export default function Modal({ title, eyebrow, children, footer, onClose, wide }) {
+export default function Modal({ title, eyebrow, children, footer, onClose, wide, className = '' }) {
   const titleId = useId();
   const dialogRef = useRef(null);
   const previouslyFocused = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     previouslyFocused.current = document.activeElement;
@@ -14,23 +16,37 @@ export default function Modal({ title, eyebrow, children, footer, onClose, wide 
     document.body.style.overflow = 'hidden';
 
     const node = dialogRef.current;
-    const focusables = node ? Array.from(node.querySelectorAll(FOCUSABLE)) : [];
+    const getFocusableItems = () => node
+      ? Array.from(node.querySelectorAll(FOCUSABLE)).filter((item) => (
+          !item.hasAttribute('disabled') &&
+          item.getAttribute('aria-hidden') !== 'true' &&
+          item.getAttribute('tabindex') !== '-1' &&
+          item.getClientRects().length > 0
+        ))
+      : [];
+
+    const focusables = getFocusableItems();
     (focusables[0] || node)?.focus?.();
 
     function onKeyDown(e) {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose?.();
+        onCloseRef.current?.();
         return;
       }
       if (e.key !== 'Tab' || !node) return;
-      const items = Array.from(node.querySelectorAll(FOCUSABLE));
-      if (!items.length) return;
+      const items = getFocusableItems();
+      if (!items.length) {
+        e.preventDefault();
+        node.focus();
+        return;
+      }
       const first = items[0];
       const last = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
+      const activeInside = node.contains(document.activeElement);
+      if (!activeInside || (e.shiftKey && document.activeElement === first)) {
         e.preventDefault();
-        last.focus();
+        (e.shiftKey ? last : first).focus();
       } else if (!e.shiftKey && document.activeElement === last) {
         e.preventDefault();
         first.focus();
@@ -41,9 +57,9 @@ export default function Modal({ title, eyebrow, children, footer, onClose, wide 
     return () => {
       document.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = prevOverflow;
-      previouslyFocused.current?.focus?.();
+      if (previouslyFocused.current?.isConnected) previouslyFocused.current.focus?.();
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div
@@ -52,7 +68,7 @@ export default function Modal({ title, eyebrow, children, footer, onClose, wide 
     >
       <div
         ref={dialogRef}
-        className={`record-modal ${wide ? 'wide' : ''}`}
+        className={`record-modal ${wide ? 'wide' : ''} ${className}`.trim()}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
