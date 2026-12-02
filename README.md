@@ -19,3 +19,4 @@ The application defaults to dark theme and remembers the selected theme in brows
 - `.env.example` documents the required public frontend configuration.
 - `node_modules/` and `dist/` are generated locally and are not included in source ZIPs.
 - API routes, server behavior, and business workflows are outside the scope of this frontend visual refinement.
+-build
