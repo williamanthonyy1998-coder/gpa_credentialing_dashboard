@@ -1232,8 +1232,8 @@ export default function FacilityCredentials() {
             </button>
           </div>
 
-          <div className="table-scroll table-cards">
-            <table className="brand-table">
+          <div className="table-scroll cred-records-scroll">
+            <table className="brand-table cred-records-table">
               <thead>
                 <tr>
                   <th className="col-index">#</th>
