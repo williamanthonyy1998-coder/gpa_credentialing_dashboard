@@ -169,14 +169,23 @@ export default function DirectoryRecordPage() {
         </select>
       </div>
 
-      {error && <div className="error" role="alert">{error}</div>}
-      {loading ? <div className="muted">Loading…</div> : null}
+      {error && (
+        <div className="directory-load-error" role="alert">
+          <span>{error}</span>
+          <button type="button" className="secondary" onClick={load} disabled={loading}>Retry</button>
+        </div>
+      )}
 
-      {!loading && !rows.length ? (
-        <div className="muted" style={{ padding: '24px 0' }}>No {cfg.title.toLowerCase()} found.</div>
+      {loading ? (
+        <div className="directory-table-state" role="status" aria-live="polite">Loading {cfg.title.toLowerCase()}…</div>
+      ) : !rows.length ? (
+        <div className="directory-table-state" role="status">
+          <strong>No {cfg.title.toLowerCase()} found</strong>
+          <span>{q || status ? 'Try changing your search or status filter.' : `Create your first ${cfg.singular.toLowerCase()} to get started.`}</span>
+        </div>
       ) : (
         <div className="table-wrap directory-table-wrap">
-          <table className="data-table directory-data-table">
+          <table className="data-table directory-data-table" aria-busy={loading}>
             <thead>
               <tr>
                 {cfg.columns.map(([key, label]) => <th key={key} scope="col">{label}</th>)}

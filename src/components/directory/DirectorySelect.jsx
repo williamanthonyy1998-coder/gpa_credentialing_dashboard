@@ -21,6 +21,7 @@ export default function DirectorySelect({
   allowEmpty = true,
   emptyLabel = '—',
   className,
+  hideError = false,
   id,
   name,
   'aria-label': ariaLabel
@@ -38,18 +39,18 @@ export default function DirectorySelect({
   });
 
   return (
-    <span className={className} style={{ display: 'contents' }}>
+    <span className={className} style={{ display: 'flex', flexDirection: 'column', minWidth: 0, width: '100%' }}>
       <select
         id={id}
         name={name}
         aria-label={ariaLabel}
         required={required}
-        disabled={disabled || loading}
+        disabled={disabled || loading || (hideError && Boolean(error))}
         value={value || ''}
         onChange={(e) => onChange?.(e.target.value || null, options.find((o) => o.value === e.target.value))}
       >
         {allowEmpty ? <option value="">{loading ? 'Loading…' : emptyLabel || placeholder}</option> : null}
-        {!loading && !options.length ? (
+        {!loading && !options.length && !hideError ? (
           <option value="" disabled>{error || 'No options available'}</option>
         ) : null}
         {options.map((o) => (
@@ -62,7 +63,7 @@ export default function DirectorySelect({
           </option>
         ))}
       </select>
-      {error ? <span className="muted" style={{ fontSize: 11 }}>{error}</span> : null}
+      {error && !hideError ? <span className="muted" style={{ fontSize: 11 }}>{error}</span> : null}
     </span>
   );
 }

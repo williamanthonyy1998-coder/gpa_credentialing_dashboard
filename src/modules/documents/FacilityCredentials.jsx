@@ -358,6 +358,7 @@ export default function FacilityCredentials() {
   const [category, setCategory] = useState('insurance');
   const [expanded, setExpanded] = useState({ insurance: true });
   const [rows, setRows] = useState([]);
+  const [credentialsLoading, setCredentialsLoading] = useState(true);
   const [allDocs, setAllDocs] = useState([]);
   const [attention, setAttention] = useState({ counts: {}, expiringSoon: [] });
   const [selectedType, setSelectedType] = useState(null);
@@ -455,15 +456,20 @@ export default function FacilityCredentials() {
   ), [detail]);
 
   async function loadDocs() {
-    const [list, attn, all] = await Promise.all([
-      api.get('/credentials', { params: { facilityId: id, category, limit: 100 } }),
-      api.get('/credentials/attention', { params: { facilityId: id } }),
-      api.get('/credentials', { params: { facilityId: id, limit: 200 } })
-    ]);
-    setRows(list.data);
-    setAttention(attn.data);
-    setAllDocs(all.data);
-    if (!selectedType && list.data[0]) setSelectedType(list.data[0].type);
+    setCredentialsLoading(true);
+    try {
+      const [list, attn, all] = await Promise.all([
+        api.get('/credentials', { params: { facilityId: id, category, limit: 100 } }),
+        api.get('/credentials/attention', { params: { facilityId: id } }),
+        api.get('/credentials', { params: { facilityId: id, limit: 200 } })
+      ]);
+      setRows(list.data);
+      setAttention(attn.data);
+      setAllDocs(all.data);
+      if (!selectedType && list.data[0]) setSelectedType(list.data[0].type);
+    } finally {
+      setCredentialsLoading(false);
+    }
   }
 
   useEffect(() => {
@@ -1232,8 +1238,8 @@ export default function FacilityCredentials() {
             </button>
           </div>
 
-          <div className="table-scroll cred-records-scroll">
-            <table className="brand-table cred-records-table">
+          <div className="table-scroll table-cards">
+            <table className="brand-table">
               <thead>
                 <tr>
                   <th className="col-index">#</th>
@@ -1289,12 +1295,28 @@ export default function FacilityCredentials() {
                     </td>
                   </tr>
                 ))}
-                {!tableRows.length && (
-                  <tr><td colSpan="7" className="table-empty">No credentials yet. Click Add New.</td></tr>
-                )}
+                {/* Empty state is rendered below the table header so the message can be
+                    centered in the available workspace without stretching table rows. */}
               </tbody>
             </table>
           </div>
+          {!tableRows.length && !credentialsLoading && (
+            <div className="cred-empty-state">
+              <div className="cred-empty-art" aria-hidden="true">
+                <div className="cred-empty-sheet cred-empty-sheet-back"></div>
+                <div className="cred-empty-sheet cred-empty-sheet-front">
+                  <FolderOpen size={36} strokeWidth={1.7} />
+                  <span></span><span></span><span></span>
+                </div>
+                <div className="cred-empty-check"><Check size={18} strokeWidth={2.6} /></div>
+              </div>
+              <h3>No credentials yet</h3>
+              <p>Add a new insurance or sanctions credential to<br className="cred-empty-break" /> start tracking and maintain compliance.</p>
+              <button type="button" className="primary cred-empty-add" onClick={openCreateModal}>
+                <Plus size={15} /> Add New Credential
+              </button>
+            </div>
+          )}
         </section>
       </div>
 
@@ -1376,7 +1398,7 @@ export default function FacilityCredentials() {
 
       {modal && (
         <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && closeModal(true)}>
-          <form className={`record-modal ${splitDocMode ? 'insurance-modal' : ''}`} onSubmit={save}>
+          <form className={`record-modal credential-edit-modal ${splitDocMode ? 'insurance-modal' : ''} ${agreementsMode ? 'agreement-contract-modal' : ''}`} onSubmit={save}>
             <div className="modal-heading">
               <div>
                 <span className="eyebrow">{editing && !sessionDraftId ? 'UPDATE' : 'NEW'}</span>

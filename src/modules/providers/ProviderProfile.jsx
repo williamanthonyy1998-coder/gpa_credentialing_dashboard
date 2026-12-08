@@ -3,7 +3,8 @@ import { copyText } from '../../utils/clipboard';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  Activity, Bell, Eye, FileText, FolderOpen, Pencil, Plus, Search, Settings, Share2, Trash2, X
+  Activity, Bell, Eye, FileText, FolderOpen, Layers, Pencil, Plus, Search, Settings, Share2, Trash2, X,
+  ShieldCheck, Award, AlertTriangle, Info, CheckCircle2, Clock3, XCircle, MoreHorizontal
 } from 'lucide-react';
 import api from '../../api/client';
 import DirectoryProfileShell from '../../components/layout/DirectoryProfileShell';
@@ -638,93 +639,93 @@ export default function ProviderProfile() {
       )}
 
       {stepKey === 'licenses' && (
-        <>
-          <div className="section-head">
-            <h2>LICENSES & CERTIFICATIONS</h2>
-            <button type="button" className="icon-round" onClick={() => setEditModal('license')} aria-label="Add license" title="Add license"><Plus size={14} /></button>
+        <section className="license-workspace">
+          <div className="license-titlebar">
+            <div className="license-title">
+              <span className="license-title-icon"><Award size={17} /></span>
+              <div>
+                <h2>Licenses &amp; Certifications</h2>
+                <p>Manage state licenses, professional certifications, and required credentials for this provider.</p>
+              </div>
+            </div>
+            <button type="button" className="license-add-btn" onClick={() => setEditModal('license')}>
+              <Plus size={14} /> Add License
+            </button>
           </div>
+
           {licenseSummary?.counts && (
-            <div className="muted" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
-              <span>Active: {licenseSummary.counts.active}</span>
-              <span>Expiring 30d: {licenseSummary.counts.expiring30}</span>
-              <span>Expiring 90d: {licenseSummary.counts.expiring90}</span>
-              <span>Expired: {licenseSummary.counts.expired}</span>
-              <span>Pending: {licenseSummary.counts.pendingVerification}</span>
-              <span>Incomplete: {licenseSummary.counts.incomplete}</span>
+            <div className="license-stat-grid">
+              <div className="license-stat active"><span className="license-stat-icon"><CheckCircle2 size={15}/></span><div><small>Active</small><b>{licenseSummary.counts.active}</b></div></div>
+              <div className="license-stat expiring"><span className="license-stat-icon"><Clock3 size={15}/></span><div><small>Expiring 30d</small><b>{licenseSummary.counts.expiring30}</b></div></div>
+              <div className="license-stat upcoming"><span className="license-stat-icon"><Clock3 size={15}/></span><div><small>Expiring 90d</small><b>{licenseSummary.counts.expiring90}</b></div></div>
+              <div className="license-stat expired"><span className="license-stat-icon"><XCircle size={15}/></span><div><small>Expired</small><b>{licenseSummary.counts.expired}</b></div></div>
+              <div className="license-stat pending"><span className="license-stat-icon"><ShieldCheck size={15}/></span><div><small>Pending</small><b>{licenseSummary.counts.pendingVerification}</b></div></div>
+              <div className="license-stat incomplete"><span className="license-stat-icon"><MoreHorizontal size={15}/></span><div><small>Incomplete</small><b>{licenseSummary.counts.incomplete}</b></div></div>
             </div>
           )}
+
           {licenseCompleteness && (
-            <div className="banner banner-info" style={{ padding: 12, marginBottom: 12 }}>
-              <strong>Credential completeness</strong>
-              <div className="muted" style={{ marginTop: 4 }}>
-                Verified licenses: {licenseCompleteness.counts?.licensesVerified || 0} ·
-                Pending: {licenseCompleteness.counts?.licensesPending || 0} ·
-                Trusted documents: {licenseCompleteness.counts?.documentsTrusted || 0} ·
-                Quarantined docs: {licenseCompleteness.counts?.documentsQuarantined || 0}
+            <div className="license-completeness">
+              <div className="license-completeness-head">
+                <span className="license-completeness-icon"><Award size={19}/></span>
+                <div><strong>Credential Completeness</strong><small>Verified licensing and document evidence overview</small></div>
+              </div>
+              <div className="license-completeness-metrics">
+                <span>Verified licenses: <b>{licenseCompleteness.counts?.licensesVerified || 0}</b></span>
+                <i />
+                <span>Pending: <b>{licenseCompleteness.counts?.licensesPending || 0}</b></span>
+                <i />
+                <span>Trusted documents: <b>{licenseCompleteness.counts?.documentsTrusted || 0}</b></span>
+                <i />
+                <span>Quarantined docs: <b>{licenseCompleteness.counts?.documentsQuarantined || 0}</b></span>
               </div>
               {(licenseCompleteness.unresolved || []).length > 0 && (
-                <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
-                  {licenseCompleteness.unresolved.map((u) => <li key={u}>{u}</li>)}
-                </ul>
+                <ul className="license-unresolved">{licenseCompleteness.unresolved.map((u) => <li key={u}>{u}</li>)}</ul>
               )}
-              <p className="muted" style={{ marginBottom: 0 }}>{licenseCompleteness.disclaimer}</p>
+              <div className="license-completeness-note"><Info size={13}/><span>{licenseCompleteness.disclaimer || 'Completeness does not mean payer-enrolled, malpractice-adequate, or fully credentialed for contracting.'}</span></div>
             </div>
           )}
-          <p className="muted" style={{ marginBottom: 12 }}>
-            Upload does not verify a license. Quarantined documents are not trusted evidence.
-            Manual verification records reviewer identity — this is not an automated state-board API.
-          </p>
-          <div className="provider-documents-panel">
-            <div className="table-scroll table-cards">
-              <table className="brand-table">
-              <thead>
-                <tr>
-                  <th className="col-index">#</th>
-                  <th>Type</th>
-                  <th className="col-mid">Number</th>
-                  <th className="col-narrow">State</th>
-                  <th className="col-date">Expires</th>
-                  <th className="col-status">Attention</th>
-                  <th className="col-status">Verification</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {licenses.map((lic, i) => (
-                  <tr key={lic.id}>
-                    <td className="col-index" data-label="#">{i + 1}</td>
-                    <td className="cell-strong" data-label="Type"><span className="cell-clip" title={lic.licenseType?.name || lic.type}>{lic.licenseType?.name || lic.type}</span></td>
-                    <td className="col-mid" data-label="Number"><span className="cell-clip" title={lic.number || '—'}>{lic.number || '—'}</span></td>
-                    <td className="col-narrow" data-label="State">{lic.usState?.abbreviation || lic.state || '—'}</td>
-                    <td className="col-date" data-label="Expires">{fmtDate(lic.expiresAt)}</td>
-                    <td className="col-status" data-label="Attention"><StatusBadge value={lic.attention || lic.status} /></td>
-                    <td className="col-status" data-label="Verification"><StatusBadge value={lic.verificationStatus || lic.status} /></td>
-                    <td>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+
+          <div className="license-info-note"><AlertTriangle size={14}/><span>Upload does not verify a license. Quarantined documents are not trusted evidence. Manual verification records reviewer identity — this is not an automated state-board API.</span></div>
+
+          <div className="license-table-panel">
+            <div className="license-table-scroll">
+              <table className="license-table">
+                <thead><tr>
+                  <th className="license-index">#</th><th>Type</th><th>Number</th><th>State</th><th>Expires</th><th>Attention</th><th>Verification</th><th>Actions</th>
+                </tr></thead>
+                <tbody>
+                  {licenses.map((lic, i) => (
+                    <tr key={lic.id}>
+                      <td className="license-index" data-label="#">{i + 1}</td>
+                      <td data-label="Type"><span className="license-type-cell" title={lic.licenseType?.name || lic.type}>{lic.licenseType?.name || lic.type}</span></td>
+                      <td data-label="Number"><span className="license-number-cell" title={lic.number || '—'}>{lic.number || '—'}</span></td>
+                      <td data-label="State"><span className="license-state-pill">{lic.usState?.abbreviation || lic.state || '—'}</span></td>
+                      <td data-label="Expires">{fmtDate(lic.expiresAt)}</td>
+                      <td data-label="Attention"><StatusBadge value={lic.attention || lic.status} /></td>
+                      <td data-label="Verification"><StatusBadge value={lic.verificationStatus || lic.status} /></td>
+                      <td className="license-actions" data-label="Actions">
                         {(!lic.verificationStatus || lic.verificationStatus === 'NOT_SUBMITTED' || lic.verificationStatus === 'DRAFT' || lic.attention === 'DRAFT') && (
-                          <button type="button" className="secondary" onClick={() => licenseAction(lic.id, 'submit')}>Submit</button>
+                          <button type="button" className="license-row-btn" onClick={() => licenseAction(lic.id, 'submit')}>Submit</button>
                         )}
                         {lic.verificationStatus === 'PENDING_REVIEW' && (
                           <>
-                            <button type="button" className="primary" onClick={() => licenseAction(lic.id, 'verify', { verificationSource: 'manual_review' })}>Verify</button>
-                            <button type="button" className="secondary" onClick={() => licenseAction(lic.id, 'reject')}>Reject</button>
-                            <button type="button" className="secondary" onClick={() => licenseAction(lic.id, 'correction')}>Request corrections</button>
+                            <button type="button" className="license-row-btn primary" onClick={() => licenseAction(lic.id, 'verify', { verificationSource: 'manual_review' })}>Verify</button>
+                            <button type="button" className="license-row-btn" onClick={() => licenseAction(lic.id, 'reject')}>Reject</button>
+                            <button type="button" className="license-row-btn" onClick={() => licenseAction(lic.id, 'correction')}>Request corrections</button>
                           </>
                         )}
-                        <button type="button" className="secondary" onClick={() => licenseAction(lic.id, 'renew')}>Renew</button>
-                        <button type="button" className="secondary" onClick={() => licenseAction(lic.id, 'archive')}>Archive</button>
-                      </div>
-                      {lic.correctionRequest && <div className="muted">Corrections: {lic.correctionRequest}</div>}
-                      {lic.rejectionReason && <div className="muted">Rejected: {lic.rejectionReason}</div>}
-                    </td>
-                  </tr>
-                ))}
-                {!licenses.length && <tr><td colSpan="8" className="table-empty">No licenses on file. Add a license to begin review.</td></tr>}
-              </tbody>
-            </table>
+                        <button type="button" className="license-row-btn" onClick={() => licenseAction(lic.id, 'renew')}>Renew</button>
+                        <button type="button" className="license-row-btn" onClick={() => licenseAction(lic.id, 'archive')}>Archive</button>
+                      </td>
+                    </tr>
+                  ))}
+                  {!licenses.length && <tr><td colSpan="8" className="license-empty">No licenses on file. Add a license to begin review.</td></tr>}
+                </tbody>
+              </table>
             </div>
           </div>
-        </>
+        </section>
       )}
 
       {stepKey === 'history' && (
@@ -914,38 +915,56 @@ export default function ProviderProfile() {
       )}
 
       {stepKey === 'credentials' && (
-        <>
-          <div className="section-head"><h2>CREDENTIALS & DOCUMENTS</h2></div>
-          <p className="muted" style={{ marginBottom: 12 }}>
-            View the full credential library in{' '}
-            <button type="button" className="text-link" onClick={() => nav('/credentials')}>Credentials Center</button>
-            {' or '}
-            <button type="button" className="text-link" onClick={() => nav('/documents')}>documents list</button>.
-          </p>
-          <div className="table-scroll table-cards">
-            <table className="brand-table">
+        <section className="provider-documents-card" aria-label="Credentials and documents">
+          <div className="provider-documents-heading">
+            <div className="provider-documents-icon"><Layers size={29} strokeWidth={2.1} /></div>
+            <div className="provider-documents-heading-content">
+              <h2>Credentials &amp; Documents</h2>
+              <div className="provider-documents-links">
+                <span>View the full credential library in</span>
+                <button type="button" className="provider-documents-link provider-documents-link-primary" onClick={() => nav('/credentials')}>
+                  <FolderOpen size={15} /> Credentials Center
+                </button>
+                <span className="provider-documents-or">or</span>
+                <button type="button" className="provider-documents-link" onClick={() => nav('/documents')}>
+                  <FileText size={15} /> Documents List
+                </button>
+              </div>
+            </div>
+          </div>
+          <div className="provider-documents-table-wrap">
+            <table className="provider-documents-table">
               <thead>
                 <tr>
                   <th>Title</th>
-                  <th className="col-mid">Type</th>
-                  <th className="col-status">Status</th>
-                  <th className="col-date">Expires</th>
+                  <th>Type</th>
+                  <th>Status</th>
+                  <th>Expires</th>
                 </tr>
               </thead>
               <tbody>
                 {documents.map(doc => (
                   <tr key={doc.id}>
-                    <td className="cell-strong" data-label="Title"><span className="cell-clip" title={doc.title}>{doc.title}</span></td>
-                    <td className="col-mid" data-label="Type"><span className="cell-clip" title={doc.type}>{doc.type}</span></td>
-                    <td className="col-status" data-label="Status"><StatusBadge value={doc.status} /></td>
-                    <td className="col-date" data-label="Expires">{fmtDate(doc.expiresAt)}</td>
+                    <td data-label="Title"><span title={doc.title}>{doc.title}</span></td>
+                    <td data-label="Type"><span title={doc.type}>{doc.type}</span></td>
+                    <td data-label="Status"><StatusBadge value={doc.status} /></td>
+                    <td data-label="Expires">{fmtDate(doc.expiresAt)}</td>
                   </tr>
                 ))}
-                {!documents.length && <tr><td colSpan="4" className="table-empty">No documents linked to this provider.</td></tr>}
               </tbody>
             </table>
+            {!documents.length && (
+              <div className="provider-documents-empty">
+                <div className="provider-documents-empty-icon"><FileText size={43} strokeWidth={1.55} /></div>
+                <h3>No documents linked to this provider.</h3>
+                <p>Upload credentials and related documents to build a complete provider library.</p>
+                <button type="button" className="provider-documents-add" onClick={() => nav('/documents')}>
+                  <Plus size={17} strokeWidth={2.5} /> Add Document
+                </button>
+              </div>
+            )}
           </div>
-        </>
+        </section>
       )}
 
       {stepKey === 'activity' && (

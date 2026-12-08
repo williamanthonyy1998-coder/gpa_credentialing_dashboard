@@ -1536,3 +1536,56 @@
 :root[data-theme="dark"] .shell-content .employee-directory-table .employee-role-cell > span {
   color: #DCE8F5 !important;
 }
+
+
+/* Client detail summary: override the legacy light-theme navy value text only
+   inside this page's information grid; labels and status badges keep their own styles. */
+:root[data-theme="dark"] .shell-content .client-detail-page .info-grid > .info-field > .info-value {
+  color: #F4F7FC !important;
+}
+
+/* Enrollment bulk-selection toolbar: keep selected-count text readable on dark surfaces. */
+:root[data-theme="dark"] .enr-page .enr-bulk-bar {
+  background: #142945 !important;
+  color: #E8F1FC !important;
+  border-color: #344967 !important;
+}
+:root[data-theme="dark"] .enr-page .enr-bulk-bar > span,
+:root[data-theme="dark"] .enr-page .enr-bulk-bar > svg {
+  color: #E8F1FC !important;
+}
+:root[data-theme="dark"] .enr-page .enr-bulk-bar select {
+  background: #0C192D !important;
+  color: #F4F7FC !important;
+  border-color: #49617F !important;
+}
+:root[data-theme="dark"] .enr-page .enr-bulk-bar select option {
+  background: #0C192D;
+  color: #F4F7FC;
+}
+:root[data-theme="dark"] .enr-page .enr-bulk-bar .small-action {
+  color: #DCE6F3 !important;
+  border-color: #49617F !important;
+}
+
+
+/* Providers directory: use clean flat surfaces instead of stacked dark shadows. */
+:root[data-theme="dark"] .shell-content .record-page-providers .table-panel,
+:root[data-theme="dark"] .shell-content .record-page-providers .table-scroll,
+:root[data-theme="dark"] .shell-content .record-page-providers .page-heading {
+  box-shadow: none !important;
+}
+:root[data-theme="dark"] .shell-content .record-page-providers .page-heading {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+:root[data-theme="dark"] .shell-content .record-page-providers .provider-record-table thead th {
+  text-align: left !important;
+}
+:root[data-theme="dark"] .shell-content .record-page-providers .provider-record-table tbody td {
+  text-align: left;
+}
+:root[data-theme="dark"] .shell-content .record-page-providers .provider-record-table tbody td.col-status,
+:root[data-theme="dark"] .shell-content .record-page-providers .provider-record-table tbody td.col-actions {
+  text-align: center;
+}

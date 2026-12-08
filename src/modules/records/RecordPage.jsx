@@ -273,7 +273,7 @@ export default function RecordPage({ type, scopedId, orgName }) {
   ] : [];
 
   return (
-    <div className={`${scopedId ? 'page org-record-page' : 'page'}${isPracticeDirectory ? ' record-page-practices' : ''}${type === 'organizations' ? ' record-page-organizations' : ''}${type === 'providers' ? ' record-page-providers' : ''}${type === 'payers' ? ' record-page-payers' : ''}`}>
+    <div className={`${scopedId ? 'page org-record-page' : 'page'}${isPracticeDirectory ? ' record-page-practices' : ''}${type === 'organizations' ? ' record-page-organizations' : ''}${type === 'providers' ? ' record-page-providers' : ''}${type === 'payers' ? ' record-page-payers' : ''}${type === 'facilities' ? ' record-page-facilities' : ''}`}>
       <PageHeader
         eyebrow="RECORD MANAGEMENT"
         title={cfg.title}
@@ -335,7 +335,9 @@ export default function RecordPage({ type, scopedId, orgName }) {
             <label className="filter-inline provider-specialty-filter">
               <span className="muted" style={{ fontSize: 12 }}>Specialty</span>
               <DirectorySelect
+                className="provider-specialty-control"
                 resource="specialties"
+                hideError
                 value={specialtyId}
                 onChange={(v) => setSpecialtyId(v || '')}
                 emptyLabel="All specialties"
@@ -347,7 +349,7 @@ export default function RecordPage({ type, scopedId, orgName }) {
               Clear filters
             </button>
           ) : null}
-          <span className="record-count">{loading ? 'Loading…' : `${rows.length} records`}</span>
+          <span className="record-count">{loading ? 'Loading…' : (type === 'providers' ? `${rows.length} ${rows.length === 1 ? 'record' : 'records'}` : `${rows.length} records`)}</span>
         </div>
         <div className={`table-scroll table-cards${isPracticeDirectory ? ' practice-table-scroll' : ''}${type === 'organizations' ? ' organization-table-scroll' : ''}`}>
           <table className={type === 'providers' ? 'provider-record-table' : type === 'payers' ? 'payer-record-table' : undefined}>
@@ -358,6 +360,7 @@ export default function RecordPage({ type, scopedId, orgName }) {
                     key={c[0]}
                     className={
                       c[0] === 'status' ? 'col-status'
+                        : c[0] === 'provider.firstName' ? 'col-provider-first'
                         : /At$|date|expires|created|due|effective|end/i.test(c[0]) ? 'col-date'
                         : /npi|taxId|phone|code|type|state|number/i.test(c[0]) ? 'col-narrow'
                         : undefined
@@ -417,6 +420,7 @@ export default function RecordPage({ type, scopedId, orgName }) {
                         data-label={c[1]}
                         className={
                           c[0] === 'status' ? 'col-status'
+                            : c[0] === 'provider.firstName' ? 'col-provider-first'
                             : /At$|date|expires|created|due|effective|end/i.test(c[0]) ? 'col-date'
                             : /npi|taxId|phone|code|type|state|number/i.test(c[0]) ? 'col-narrow'
                             : undefined

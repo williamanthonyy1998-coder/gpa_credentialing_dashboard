@@ -30,6 +30,7 @@ function ShellChrome({ children }) {
   const [tenantId, setTenantId] = useState(() => readStoredString('credentialing_tenant_id'));
   const [tenantEpoch, setTenantEpoch] = useState(0);
   const [platformClients, setPlatformClients] = useState([]);
+  const [platformClientsLoaded, setPlatformClientsLoaded] = useState(false);
 
   useEffect(() => {
     const fn = () => nav('/login');
@@ -62,10 +63,12 @@ function ShellChrome({ children }) {
   useEffect(() => {
     if (user?.role !== 'ADMIN') {
       setPlatformClients([]);
+      setPlatformClientsLoaded(false);
       return undefined;
     }
+
     let cancelled = false;
-    (async () => {
+    const refreshPlatformClients = async () => {
       try {
         const r = await api.get('/clients', { params: { status: 'ACTIVE', pageSize: 100 } });
         if (cancelled) return;
@@ -76,29 +79,45 @@ function ShellChrome({ children }) {
           tenant: { id: c.id, name: c.name, slug: c.slug, status: c.status }
         }));
         setPlatformClients(rows);
+        setPlatformClientsLoaded(true);
+
+        // A tenant that is no longer ACTIVE must not remain selected in the
+        // platform admin's tenant context (X-Tenant-Id).
         const current = getActiveTenantId();
-        if (!current && rows.length === 1) {
+        if (current && !rows.some((row) => row.tenantId === current)) {
+          setActiveTenantId(null);
+          setTenantId('');
+          setTenantEpoch((value) => value + 1);
+        }
+        const nextCurrent = getActiveTenantId();
+        if (!nextCurrent && rows.length === 1) {
           setActiveTenantId(rows[0].tenantId);
           setTenantId(rows[0].tenantId);
         }
       } catch {
-        if (!cancelled) setPlatformClients([]);
+        if (!cancelled) {
+          setPlatformClients([]);
+          setPlatformClientsLoaded(false);
+        }
       }
-    })();
-    return () => { cancelled = true; };
+    };
+
+    refreshPlatformClients();
+    window.addEventListener('credentialing:clients-changed', refreshPlatformClients);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('credentialing:clients-changed', refreshPlatformClients);
+    };
   }, [user?.role]);
 
   const usableTenants = useMemo(() => {
     const memberships = (tenants || []).filter(t => t.usable);
-    if (user?.role !== 'ADMIN' || !platformClients.length) return memberships;
-    const byId = new Map();
-    for (const t of platformClients) byId.set(t.tenantId, t);
-    // Prefer membership metadata when the admin also belongs to the tenant.
-    for (const t of memberships) byId.set(t.tenantId, { ...byId.get(t.tenantId), ...t, usable: true });
-    return Array.from(byId.values()).sort((a, b) =>
-      String(a.tenant?.name || a.tenantId).localeCompare(String(b.tenant?.name || b.tenantId))
-    );
-  }, [tenants, platformClients, user?.role]);
+    if (user?.role !== 'ADMIN') return memberships;
+    // Once the platform client list is loaded, it is authoritative: do not
+    // re-add suspended/inactive clients through older membership metadata.
+    if (platformClientsLoaded) return platformClients;
+    return memberships;
+  }, [tenants, platformClients, platformClientsLoaded, user?.role]);
 
   const activeTenant = usableTenants.find(t => t.tenantId === tenantId) || usableTenants[0];
 
@@ -140,7 +159,7 @@ function ShellChrome({ children }) {
               <Menu size={20} />
             </button>
             <div className="crumb">
-              eClinicAssist <span>/</span> <b style={{ textTransform: 'capitalize' }}>{crumbLabel}</b>
+              GPA eClinic <span>/</span> <b style={{ textTransform: 'capitalize' }}>{crumbLabel}</b>
             </div>
             {usableTenants.length > 0 && (
               <label className="tenant-switcher" title="Active client account">
@@ -169,7 +188,7 @@ function ShellChrome({ children }) {
               >
                 {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
               </button>
-              <button type="button" className="icon-button" title="Settings" aria-label="Settings" onClick={() => nav('/employees')}>
+              <button type="button" className="icon-button" title="Settings" aria-label="Settings" onClick={() => nav('/notification-preferences')}>
                 <Settings size={17} />
               </button>
               <NotificationBell />

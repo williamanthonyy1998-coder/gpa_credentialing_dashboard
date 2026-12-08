@@ -65,6 +65,7 @@ export default function NotificationBell() {
   const [items, setItems] = useState([]);
   const [unread, setUnread] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [panelStyle, setPanelStyle] = useState(() => ({
     top: VIEWPORT_GUTTER,
     left: VIEWPORT_GUTTER,
@@ -75,11 +76,13 @@ export default function NotificationBell() {
   const load = useCallback(async () => {
     try {
       const r = await api.get('/notifications');
-      setItems(r.data?.data || []);
-      setUnread(r.data?.unread ?? 0);
-    } catch {
-      setItems([]);
-      setUnread(0);
+      setItems(Array.isArray(r.data?.data) ? r.data.data : []);
+      setUnread(Number.isFinite(r.data?.unread) ? r.data.unread : 0);
+      setLoadError('');
+    } catch (error) {
+      // Keep the last successful data; an API failure must not look like an
+      // empty inbox. Show a recoverable error state instead.
+      setLoadError(error.response?.data?.error || 'Could not load notifications. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -203,7 +206,24 @@ export default function NotificationBell() {
           {loading && !items.length && (
             <li className="notify-empty">Loading…</li>
           )}
-          {!loading && !items.length && (
+          {!loading && loadError && (
+            <li className="notify-empty" role="alert">
+              <span className="notify-empty-icon" aria-hidden="true">
+                <AlertTriangle size={22} />
+              </span>
+              <strong>Notifications unavailable</strong>
+              <span>{loadError}</span>
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => { setLoading(true); load(); }}
+                style={{ marginTop: 8 }}
+              >
+                Try again
+              </button>
+            </li>
+          )}
+          {!loading && !loadError && !items.length && (
             <li className="notify-empty">
               <span className="notify-empty-icon" aria-hidden="true">
                 <Bell size={22} />

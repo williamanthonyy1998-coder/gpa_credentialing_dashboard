@@ -51,7 +51,17 @@ export default function ClientDetailPage() {
     setSaving(true);
     try {
       await api.patch(`/clients/${id}`, { status });
-      await load();
+      // Update the visible record locally. A suspended/inactive client may no
+      // longer be readable through the tenant-scoped GET endpoint, so do not
+      // issue a follow-up GET that would turn a successful update into a 403.
+      setDetail(current => (current ? { ...current, status } : current));
+      setError('');
+      // Refresh the platform tenant switcher after an activation-state change.
+      window.dispatchEvent(new Event('credentialing:clients-changed'));
+      // Deactivating the currently selected tenant causes the shell to clear
+      // that tenant and remount tenant-scoped content. Leave this detail route
+      // first so it cannot immediately refetch a client that is no longer active.
+      if (status !== 'ACTIVE') nav('/clients');
     } catch (e) {
       setError(e.response?.data?.error || 'Could not update status');
     } finally {
