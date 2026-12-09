@@ -12869,3 +12869,442 @@ input::placeholder, textarea::placeholder { color: #91A3B3; }
   -webkit-box-shadow: 0 0 0 1000px #08223F inset !important;
   box-shadow: 0 0 0 1000px #08223F inset !important;
 }
+
+
+/* GPA eClinic topbar logout action */
+.shell-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
+}
+.shell-logout-btn:hover:not(:disabled) {
+  color: #F87171;
+  border-color: rgba(248, 113, 113, .45);
+  background: rgba(248, 113, 113, .09);
+}
+.shell-logout-btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.shell-logout-btn:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+:root[data-theme="dark"] .shell-logout-btn {
+  color: #D5E1EF;
+  border-color: #304661;
+}
+:root[data-theme="dark"] .shell-logout-btn:hover:not(:disabled) {
+  color: #FCA5A5;
+  border-color: rgba(248, 113, 113, .5);
+  background: rgba(248, 113, 113, .1);
+}
+@media (max-width: 760px) {
+  .shell-logout-btn {
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    padding: 0;
+  }
+  .shell-logout-btn span { display: none; }
+}
+
+
+/* Credential modal flags: compact, native-size checkboxes.
+   Scoped to this form so other application checkboxes retain their own design. */
+form.credential-edit-modal .form-grid > label.credential-flag {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 9px !important;
+  min-height: 24px !important;
+  padding: 2px 0 !important;
+}
+form.credential-edit-modal .form-grid > label.credential-flag > span {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  width: auto !important;
+  min-height: 20px !important;
+}
+form.credential-edit-modal .form-grid > label.credential-flag input[type="checkbox"] {
+  appearance: auto !important;
+  -webkit-appearance: checkbox !important;
+  box-sizing: border-box !important;
+  display: inline-block !important;
+  flex: 0 0 14px !important;
+  width: 14px !important;
+  min-width: 14px !important;
+  max-width: 14px !important;
+  height: 14px !important;
+  min-height: 14px !important;
+  max-height: 14px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 2px !important;
+  accent-color: #12b8d0 !important;
+  cursor: pointer !important;
+}
+form.credential-edit-modal .form-grid > label.credential-flag.ocr-confirm {
+  align-items: flex-start !important;
+}
+form.credential-edit-modal .form-grid > label.credential-flag.ocr-confirm > span {
+  align-items: flex-start !important;
+}
+
+
+/* Facility profile weekly timing rows: keep weekday labels readable on light cards.
+   Scoped to the timing summary so global dark-theme text rules cannot wash them out. */
+.dir-workspace .timing-list .timing-row > b {
+  color: #18364F !important;
+  -webkit-text-fill-color: #18364F !important;
+  opacity: 1 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+}
+.dir-workspace .timing-list .timing-row.closed > b {
+  color: #526A7E !important;
+  -webkit-text-fill-color: #526A7E !important;
+  opacity: 1 !important;
+}
+
+
+/* Final credential flag layout: direct checkbox + text, fixed compact control size. */
+:root[data-theme="dark"] .shell-content form.credential-edit-modal .form-grid > label.credential-flag,
+.shell-content form.credential-edit-modal .form-grid > label.credential-flag {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  justify-self: stretch !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 28px !important;
+  height: auto !important;
+  gap: 9px !important;
+  margin: 0 !important;
+  padding: 3px 0 !important;
+  line-height: 1.3 !important;
+}
+:root[data-theme="dark"] .shell-content form.credential-edit-modal .form-grid > label.credential-flag > input.credential-flag-checkbox,
+.shell-content form.credential-edit-modal .form-grid > label.credential-flag > input.credential-flag-checkbox {
+  appearance: auto !important;
+  -webkit-appearance: checkbox !important;
+  box-sizing: border-box !important;
+  display: inline-block !important;
+  position: static !important;
+  flex: 0 0 14px !important;
+  width: 14px !important;
+  min-width: 14px !important;
+  max-width: 14px !important;
+  height: 14px !important;
+  min-height: 14px !important;
+  max-height: 14px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: initial !important;
+  border-radius: 2px !important;
+  accent-color: #16B8D4 !important;
+  cursor: pointer !important;
+}
+:root[data-theme="dark"] .shell-content form.credential-edit-modal .form-grid > label.credential-flag > span,
+.shell-content form.credential-edit-modal .form-grid > label.credential-flag > span {
+  display: inline !important;
+  flex: 0 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1.35 !important;
+}
+
+
+/* ROOT FIX — credential flags were inheriting the generic .form-grid input
+   width/min-height rules. Use a two-column label layout and explicitly reset
+   the checkbox dimensions with higher-specificity selectors. */
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag {
+  display: grid !important;
+  grid-template-columns: 14px minmax(0, 1fr) !important;
+  grid-auto-flow: row !important;
+  align-items: center !important;
+  justify-content: start !important;
+  justify-items: start !important;
+  column-gap: 9px !important;
+  row-gap: 0 !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 28px !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 3px 0 !important;
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+}
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag > input.credential-flag-checkbox {
+  all: revert !important;
+  appearance: auto !important;
+  -webkit-appearance: checkbox !important;
+  box-sizing: border-box !important;
+  display: block !important;
+  position: static !important;
+  float: none !important;
+  flex: none !important;
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  width: 14px !important;
+  min-width: 14px !important;
+  max-width: 14px !important;
+  height: 14px !important;
+  min-height: 14px !important;
+  max-height: 14px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  accent-color: #16B8D4 !important;
+  cursor: pointer !important;
+}
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag > span {
+  display: block !important;
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1.35 !important;
+  white-space: normal !important;
+}
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag.ocr-confirm {
+  grid-template-columns: 14px minmax(0, 1fr) !important;
+  align-items: start !important;
+}
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag.ocr-confirm > span {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+}
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag.ocr-confirm input[type="checkbox"] {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  width: 14px !important;
+  min-width: 14px !important;
+  max-width: 14px !important;
+  height: 14px !important;
+  min-height: 14px !important;
+  max-height: 14px !important;
+}
+
+
+/* FINAL CONTROL RESET — draw compact credential checkboxes ourselves.
+   Native checkbox rendering was still being enlarged by inherited form-control
+   styling in the user's browser. appearance:none makes the 16px box deterministic. */
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  justify-items: initial !important;
+  gap: 9px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 28px !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 3px 0 !important;
+}
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag > input.credential-flag-checkbox,
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag.ocr-confirm input[type="checkbox"] {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  box-sizing: border-box !important;
+  display: inline-block !important;
+  position: relative !important;
+  inset: auto !important;
+  flex: 0 0 16px !important;
+  width: 16px !important;
+  min-width: 16px !important;
+  max-width: 16px !important;
+  height: 16px !important;
+  min-height: 16px !important;
+  max-height: 16px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid #7893AA !important;
+  border-radius: 3px !important;
+  background: #0B2036 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  scale: 1 !important;
+  accent-color: #18B8D4 !important;
+  cursor: pointer !important;
+}
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag > input.credential-flag-checkbox:checked,
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag.ocr-confirm input[type="checkbox"]:checked {
+  border-color: #18B8D4 !important;
+  background-color: #087F9C !important;
+  background-image:
+    linear-gradient(45deg, transparent 42%, #FFFFFF 42%, #FFFFFF 55%, transparent 55%),
+    linear-gradient(-45deg, transparent 44%, #FFFFFF 44%, #FFFFFF 57%, transparent 57%) !important;
+  background-size: 6px 9px, 4px 6px !important;
+  background-position: 3px 3px, 8px 5px !important;
+  background-repeat: no-repeat !important;
+}
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag > input.credential-flag-checkbox:focus-visible,
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag.ocr-confirm input[type="checkbox"]:focus-visible {
+  outline: 2px solid #53C7F2 !important;
+  outline-offset: 2px !important;
+}
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag > span {
+  display: inline !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1.35 !important;
+}
+
+
+/* Credential flags — accessible native inputs with a separate fixed-size visual box.
+   This avoids browser/native checkbox sizing and inherited .form-grid input rules. */
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  justify-items: initial !important;
+  gap: 8px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 24px !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 2px 0 !important;
+  text-align: left !important;
+  line-height: 1.3 !important;
+  cursor: pointer !important;
+}
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag > input.credential-flag-input {
+  position: absolute !important;
+  width: 1px !important;
+  min-width: 1px !important;
+  max-width: 1px !important;
+  height: 1px !important;
+  min-height: 1px !important;
+  max-height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+}
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag > .credential-flag-box {
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 14px !important;
+  width: 14px !important;
+  min-width: 14px !important;
+  max-width: 14px !important;
+  height: 14px !important;
+  min-height: 14px !important;
+  max-height: 14px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid #718BA3 !important;
+  border-radius: 3px !important;
+  background: #0A2036 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease !important;
+}
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag > input.credential-flag-input:checked + .credential-flag-box {
+  border-color: #16B8D4 !important;
+  background: #0D91AC !important;
+}
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag > input.credential-flag-input:checked + .credential-flag-box::after {
+  content: "" !important;
+  display: block !important;
+  width: 7px !important;
+  height: 4px !important;
+  border-left: 2px solid #FFFFFF !important;
+  border-bottom: 2px solid #FFFFFF !important;
+  transform: rotate(-45deg) translate(1px, -1px) !important;
+}
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag > input.credential-flag-input:focus-visible + .credential-flag-box {
+  outline: 2px solid #53C7F2 !important;
+  outline-offset: 2px !important;
+}
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag > .credential-flag-text {
+  display: inline-block !important;
+  flex: 0 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: inherit !important;
+  line-height: 1.35 !important;
+  white-space: normal !important;
+}
+
+/* Platform ADMIN header: match the production client selector proportions. */
+.shell-topbar.has-tenant-switcher .tenant-switcher {
+  flex: 0 0 210px;
+  width: 210px;
+  max-width: 210px;
+  margin-left: 0;
+}
+.shell-topbar.has-tenant-switcher .tenant-switcher select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 30px 0 12px;
+  border-radius: 9px;
+  font-weight: 600;
+}
+.shell-topbar.has-tenant-switcher .global-search-wrap {
+  flex: 1 1 280px;
+  max-width: 360px;
+  min-width: 180px;
+}
+.shell-topbar.has-tenant-switcher .tenant-switcher select:disabled {
+  opacity: .72;
+  cursor: not-allowed;
+}
+@media (max-width: 1100px) {
+  .shell-topbar.has-tenant-switcher .tenant-switcher {
+    flex-basis: 180px;
+    width: 180px;
+  }
+  .shell-topbar.has-tenant-switcher .global-search-wrap {
+    max-width: 300px;
+    min-width: 140px;
+  }
+}
+

@@ -12,6 +12,8 @@ import BackButton from '../common/BackButton';
 import { DirectoryEntityNav } from './AppSidebar';
 import { useShell } from './ShellContext';
 
+const EMPTY_LIST = Object.freeze([]);
+
 export default function DirectoryProfileShell({
   entityType = 'PRACTICE',
   title,
@@ -20,19 +22,19 @@ export default function DirectoryProfileShell({
   taxId,
   completion = 0,
   breadcrumb = [],
-  practices = [],
+  practices = EMPTY_LIST,
   selectedPracticeId,
   onSelectPractice,
-  facilities = [],
+  facilities = EMPTY_LIST,
   selectedFacilityId,
   onSelectFacility,
   onAddFacility,
-  providers = [],
+  providers = EMPTY_LIST,
   selectedProviderId,
   onSelectProvider,
   providersLoading = false,
   providersError = '',
-  steps = [],
+  steps = EMPTY_LIST,
   activeStepKey,
   onStepChange,
   rightMode = 'practice',

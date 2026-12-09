@@ -314,6 +314,7 @@ export default function CredentialsCenter() {
       {modal && (
         <Modal
           wide
+          className="credential-record-modal"
           eyebrow={editing ? 'UPDATE CREDENTIAL' : 'NEW CREDENTIAL'}
           title={editing ? 'Edit credential' : 'Add credential'}
           onClose={() => setModal(false)}
@@ -327,7 +328,7 @@ export default function CredentialsCenter() {
             </>
           )}
         >
-          <form id="credential-record-form" className="form-grid" onSubmit={save}>
+          <form id="credential-record-form" className="form-grid credential-record-form" onSubmit={save}>
             <label>Credential Name<input name="title" required defaultValue={editing?.title || ''} /></label>
             <label>Type / Document Type<input name="type" required defaultValue={editing?.type || ''} /></label>
             <label>Issued At<input type="date" name="issuedAt" defaultValue={editing?.issuedAt ? String(editing.issuedAt).slice(0, 10) : ''} /></label>
@@ -353,9 +354,18 @@ export default function CredentialsCenter() {
               </select>
             </label>
             <label className="span-2">Notes<textarea name="notes" rows="3" defaultValue={editing?.notes || ''} /></label>
-            <label><span><input type="checkbox" name="required" defaultChecked={editing?.required || false} /> Required</span></label>
-            <label><span><input type="checkbox" name="reportingRequired" defaultChecked={editing?.reportingRequired || false} /> Reporting requirement</span></label>
-            <label><span><input type="checkbox" name="ignored" defaultChecked={editing?.ignored || false} /> Ignore (exclude from missing required)</span></label>
+            <label className="credential-record-flag">
+              <input type="checkbox" name="required" defaultChecked={editing?.required || false} />
+              <span>Required</span>
+            </label>
+            <label className="credential-record-flag">
+              <input type="checkbox" name="reportingRequired" defaultChecked={editing?.reportingRequired || false} />
+              <span>Reporting requirement</span>
+            </label>
+            <label className="credential-record-flag">
+              <input type="checkbox" name="ignored" defaultChecked={editing?.ignored || false} />
+              <span>Ignore (exclude from missing required)</span>
+            </label>
           </form>
         </Modal>
       )}

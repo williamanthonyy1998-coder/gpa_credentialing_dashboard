@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Settings, X, Sun, Moon } from 'lucide-react';
+import { Menu, Settings, X, Sun, Moon, LogOut } from 'lucide-react';
 import AppSidebar from './AppSidebar';
 import NotificationBell from '../common/NotificationBell';
 import GlobalSearch from '../common/GlobalSearch';
@@ -9,10 +9,11 @@ import { ShellProvider, useShell } from './ShellContext';
 import { NavigationHistoryProvider } from '../../navigation/NavigationHistoryContext';
 import { roleLabel } from '../../utils/format';
 import { readStoredJson, readStoredString } from '../../utils/storage';
-import api, { getActiveTenantId, isPlatformAccessEnabled, setActiveTenantId, setPlatformAccess } from '../../api/client';
+import api, { getActiveTenantId, isPlatformAccessEnabled, setActiveTenantId, setPlatformAccess, logoutSession } from '../../api/client';
 
 function ShellChrome({ children }) {
   const [mobile, setMobile] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem('gpa_credentialing_theme') || 'dark'; }
     catch { return 'dark'; }
@@ -121,6 +122,35 @@ function ShellChrome({ children }) {
 
   const activeTenant = usableTenants.find(t => t.tenantId === tenantId) || usableTenants[0];
 
+  // Keep the platform client selector present for ADMIN users. If the live
+  // client list is temporarily unavailable, retain the login membership cache
+  // and the currently selected tenant as a display-only fallback; never invent
+  // additional selectable client accounts.
+  const tenantOptions = useMemo(() => {
+    const options = [...usableTenants];
+    if (tenantId && !options.some((t) => String(t.tenantId) === String(tenantId))) {
+      const cached = (tenants || []).find((t) => String(t.tenantId) === String(tenantId));
+      options.unshift(cached || {
+        tenantId,
+        usable: false,
+        tenant: { id: tenantId, name: `Current client · ${tenantId}` }
+      });
+    }
+    return options;
+  }, [usableTenants, tenantId, tenants]);
+  const showTenantSwitcher = user?.role === 'ADMIN' || tenantOptions.length > 1;
+
+  async function handleLogout() {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await logoutSession();
+      nav('/login', { replace: true });
+    } finally {
+      setLoggingOut(false);
+    }
+  }
+
   function onTenantChange(e) {
     const next = e.target.value;
     setActiveTenantId(next || null);
@@ -154,25 +184,33 @@ function ShellChrome({ children }) {
 
       <div className="shell-main">
         {!hideTopbar && (
-          <header className="topbar shell-topbar">
+          <header className={`topbar shell-topbar${showTenantSwitcher ? ' has-tenant-switcher' : ''}`}>
             <button type="button" className="icon-button mobile-menu" onClick={() => setMobile(true)} aria-label="Open menu">
               <Menu size={20} />
             </button>
             <div className="crumb">
               GPA eClinic <span>/</span> <b style={{ textTransform: 'capitalize' }}>{crumbLabel}</b>
             </div>
-            {usableTenants.length > 0 && (
+            {(showTenantSwitcher || tenantOptions.length > 0) && (
               <label className="tenant-switcher" title="Active client account">
-                <span className="sr-only">Active tenant</span>
-                {usableTenants.length === 1 ? (
-                  <span className="tenant-switcher-label" title={activeTenant?.tenant?.name || 'Tenant'}>{activeTenant?.tenant?.name || 'Tenant'}</span>
-                ) : (
-                  <select value={tenantId} onChange={onTenantChange} aria-label="Select tenant">
-                    {!tenantId && <option value="">Select tenant…</option>}
-                    {usableTenants.map(t => (
-                      <option key={t.tenantId} value={t.tenantId}>{t.tenant?.name || t.tenantId}</option>
+                <span className="sr-only">Active client account</span>
+                {showTenantSwitcher ? (
+                  <select
+                    value={tenantId || ''}
+                    onChange={onTenantChange}
+                    aria-label="Select client account"
+                    disabled={tenantOptions.length === 0}
+                    title={activeTenant?.tenant?.name || (tenantId ? `Current client · ${tenantId}` : 'No active client accounts available')}
+                  >
+                    {!tenantId && <option value="">{tenantOptions.length ? 'Select client…' : 'No client accounts'}</option>}
+                    {tenantOptions.map((t) => (
+                      <option key={t.tenantId} value={t.tenantId} disabled={t.usable === false && String(t.tenantId) !== String(tenantId)}>
+                        {t.tenant?.name || t.tenantId}
+                      </option>
                     ))}
                   </select>
+                ) : (
+                  <span className="tenant-switcher-label" title={activeTenant?.tenant?.name || 'Tenant'}>{activeTenant?.tenant?.name || 'Tenant'}</span>
                 )}
               </label>
             )}
@@ -199,6 +237,17 @@ function ShellChrome({ children }) {
                   <small>{roleLabel(user.role)}</small>
                 </div>
               </div>
+              <button
+                type="button"
+                className="shell-logout-btn"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                title="Log out"
+                aria-label="Log out"
+              >
+                <LogOut size={16} aria-hidden="true" />
+                <span>{loggingOut ? 'Logging out…' : 'Logout'}</span>
+              </button>
             </div>
           </header>
         )}

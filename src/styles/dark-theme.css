@@ -1589,3 +1589,81 @@
 :root[data-theme="dark"] .shell-content .record-page-providers .provider-record-table tbody td.col-actions {
   text-align: center;
 }
+
+
+/* GPA eClinic — definitive credential flag controls.
+   This stylesheet is imported after styles.css. Reset the native control itself
+   so inherited .form-grid input dimensions cannot enlarge it. */
+:root[data-theme="dark"] .shell-content form.record-modal.credential-edit-modal .form-grid > label.credential-flag,
+.shell-content form.record-modal.credential-edit-modal .form-grid > label.credential-flag,
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 9px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 24px !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 2px 0 !important;
+  text-align: left !important;
+  line-height: 1.3 !important;
+  cursor: pointer !important;
+}
+:root[data-theme="dark"] .shell-content form.record-modal.credential-edit-modal .form-grid > label.credential-flag > input.credential-flag-input,
+.shell-content form.record-modal.credential-edit-modal .form-grid > label.credential-flag > input.credential-flag-input,
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag > input.credential-flag-input {
+  all: unset !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  box-sizing: border-box !important;
+  display: inline-block !important;
+  position: static !important;
+  flex: 0 0 14px !important;
+  width: 14px !important;
+  min-width: 14px !important;
+  max-width: 14px !important;
+  height: 14px !important;
+  min-height: 14px !important;
+  max-height: 14px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid #7893A8 !important;
+  border-radius: 3px !important;
+  background: #0A2036 !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+:root[data-theme="dark"] .shell-content form.record-modal.credential-edit-modal .form-grid > label.credential-flag > input.credential-flag-input:checked,
+.shell-content form.record-modal.credential-edit-modal .form-grid > label.credential-flag > input.credential-flag-input:checked,
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag > input.credential-flag-input:checked {
+  border-color: #16B8D4 !important;
+  background-color: #087F9C !important;
+  background-image: linear-gradient(45deg, transparent 42%, #FFFFFF 42%, #FFFFFF 58%, transparent 58%),
+                    linear-gradient(-45deg, transparent 43%, #FFFFFF 43%, #FFFFFF 58%, transparent 58%) !important;
+  background-size: 6px 9px, 4px 6px !important;
+  background-position: 3px 2px, 8px 4px !important;
+  background-repeat: no-repeat !important;
+}
+:root[data-theme="dark"] .shell-content form.record-modal.credential-edit-modal .form-grid > label.credential-flag > input.credential-flag-input:focus-visible,
+.shell-content form.record-modal.credential-edit-modal .form-grid > label.credential-flag > input.credential-flag-input:focus-visible,
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag > input.credential-flag-input:focus-visible {
+  outline: 2px solid #53C7F2 !important;
+  outline-offset: 2px !important;
+}
+:root[data-theme="dark"] .shell-content form.record-modal.credential-edit-modal .form-grid > label.credential-flag > .credential-flag-text,
+.shell-content form.record-modal.credential-edit-modal .form-grid > label.credential-flag > .credential-flag-text,
+form.record-modal.credential-edit-modal .form-grid > label.credential-flag > .credential-flag-text {
+  display: inline-block !important;
+  flex: 0 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: inherit !important;
+  line-height: 1.35 !important;
+  white-space: normal !important;
+}

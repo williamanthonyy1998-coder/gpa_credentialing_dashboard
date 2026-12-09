@@ -1736,15 +1736,22 @@ export default function FacilityCredentials() {
                     )}
 
                     <label className="span-2">Notes<textarea rows="2" value={form.notes || ''} onChange={e => setField('notes', e.target.value)} /></label>
-                    <label><span><input type="checkbox" checked={!!form.required} onChange={e => setField('required', e.target.checked)} /> Required</span></label>
-                    <label><span><input type="checkbox" checked={!!form.reportingRequired} onChange={e => setField('reportingRequired', e.target.checked)} /> Reporting requirement</span></label>
-                    <label><span><input type="checkbox" checked={!!form.ignored} onChange={e => setField('ignored', e.target.checked)} /> Ignore</span></label>
+                    <label className="credential-flag">
+                  <input className="credential-flag-input" type="checkbox" checked={!!form.required} onChange={e => setField('required', e.target.checked)} />
+                  <span className="credential-flag-text">Required</span>
+                </label>
+                    <label className="credential-flag">
+                  <input className="credential-flag-input" type="checkbox" checked={!!form.reportingRequired} onChange={e => setField('reportingRequired', e.target.checked)} />
+                  <span className="credential-flag-text">Reporting requirement</span>
+                </label>
+                    <label className="credential-flag">
+                  <input className="credential-flag-input" type="checkbox" checked={!!form.ignored} onChange={e => setField('ignored', e.target.checked)} />
+                  <span className="credential-flag-text">Ignore (exclude from missing required)</span>
+                </label>
                     {extraction?.ok && !otherMode && !agreementsMode && !irsMode && (
-                      <label className="span-2 ocr-confirm">
-                        <span>
-                          <input type="checkbox" checked={ocrConfirmed} onChange={e => setOcrConfirmed(e.target.checked)} />
-                          I reviewed and confirm the extracted values (suggestions are not saved until confirmed)
-                        </span>
+                      <label className="span-2 ocr-confirm credential-flag">
+                        <input className="credential-flag-input" type="checkbox" checked={ocrConfirmed} onChange={e => setOcrConfirmed(e.target.checked)} />
+                        <span className="credential-flag-text">I reviewed and confirm the extracted values (suggestions are not saved until confirmed)</span>
                       </label>
                     )}
                   </div>
@@ -1788,9 +1795,18 @@ export default function FacilityCredentials() {
                   </select>
                 </label>
                 <label className="span-2">Notes<textarea rows="2" value={form.notes || ''} onChange={e => setField('notes', e.target.value)} /></label>
-                <label><span><input type="checkbox" checked={!!form.required} onChange={e => setField('required', e.target.checked)} /> Required</span></label>
-                <label><span><input type="checkbox" checked={!!form.reportingRequired} onChange={e => setField('reportingRequired', e.target.checked)} /> Reporting requirement</span></label>
-                <label><span><input type="checkbox" checked={!!form.ignored} onChange={e => setField('ignored', e.target.checked)} /> Ignore</span></label>
+                <label className="credential-flag">
+                  <input className="credential-flag-input" type="checkbox" checked={!!form.required} onChange={e => setField('required', e.target.checked)} />
+                  <span className="credential-flag-text">Required</span>
+                </label>
+                <label className="credential-flag">
+                  <input className="credential-flag-input" type="checkbox" checked={!!form.reportingRequired} onChange={e => setField('reportingRequired', e.target.checked)} />
+                  <span className="credential-flag-text">Reporting requirement</span>
+                </label>
+                <label className="credential-flag">
+                  <input className="credential-flag-input" type="checkbox" checked={!!form.ignored} onChange={e => setField('ignored', e.target.checked)} />
+                  <span className="credential-flag-text">Ignore (exclude from missing required)</span>
+                </label>
               </div>
             )}
 
