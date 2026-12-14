@@ -13308,3 +13308,138 @@ form.record-modal.credential-edit-modal .form-grid > label.credential-flag > .cr
   }
 }
 
+
+/* GPA eClinic laptop viewport fit — W-9 / IRS and other split credential dialogs.
+   The previous 520px minimum height on .ins-split could exceed the available
+   modal height at 100% browser zoom, pushing the Save/Cancel footer below view.
+   Keep the dialog within the viewport and let each pane scroll independently. */
+.record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) {
+  box-sizing: border-box !important;
+  width: min(940px, calc(100vw - 40px)) !important;
+  max-width: calc(100vw - 40px) !important;
+  /* A max-height alone does not give a flex column a definite height.
+     The split body therefore collapsed to 0px, leaving only header/footer visible. */
+  height: min(680px, calc(100dvh - 24px)) !important;
+  max-height: calc(100vh - 24px) !important;
+  max-height: calc(100dvh - 24px) !important;
+  min-height: min(420px, calc(100dvh - 24px)) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+.record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .modal-heading {
+  flex: 0 0 auto !important;
+}
+.record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .ins-split {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  height: auto !important;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr) !important;
+  overflow: hidden !important;
+}
+.record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .ins-split > .ins-doc-pane,
+.record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .ins-split > .ins-form-pane {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+}
+.record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) .ins-form-pane > .form-grid {
+  flex: 0 0 auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-content: start !important;
+  padding: 2px 0 14px !important;
+  gap: 11px 14px !important;
+}
+.record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) .ins-doc-pane {
+  padding: 16px 18px !important;
+}
+.record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) .ins-form-pane {
+  padding: 16px 20px !important;
+}
+.record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) .ins-dropzone {
+  box-sizing: border-box !important;
+  min-height: clamp(150px, 30dvh, 220px) !important;
+  max-height: 240px !important;
+  padding: 18px 14px !important;
+}
+.record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .modal-footer {
+  position: relative !important;
+  z-index: 2 !important;
+  flex: 0 0 auto !important;
+  min-height: 54px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+  padding: 9px 16px !important;
+  border-top: 1px solid #294967 !important;
+  background: #102d49 !important;
+}
+.record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .modal-footer button {
+  flex: 0 0 auto !important;
+  min-height: 34px !important;
+}
+
+/* Short laptop viewports (including common 1366×768 screens at 100% zoom). */
+@media (max-height: 800px) and (min-width: 761px) {
+  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) {
+    height: min(680px, calc(100dvh - 20px)) !important;
+    max-height: calc(100dvh - 20px) !important;
+  }
+  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .modal-heading {
+    min-height: 58px !important;
+    padding: 9px 18px !important;
+  }
+  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .ins-split > .ins-doc-pane,
+  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .ins-split > .ins-form-pane {
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+  }
+  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) .ins-dropzone {
+    min-height: clamp(140px, 27dvh, 190px) !important;
+    max-height: 200px !important;
+  }
+  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) .ins-form-pane > .form-grid {
+    row-gap: 9px !important;
+    padding-bottom: 10px !important;
+  }
+  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) .ins-form-pane .form-grid > label > input:not([type="checkbox"]),
+  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) .ins-form-pane .form-grid > label > select {
+    min-height: 36px !important;
+    height: 36px !important;
+  }
+  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) .ins-form-pane .form-grid > label > textarea {
+    min-height: 58px !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) {
+    width: calc(100vw - 20px) !important;
+    max-width: calc(100vw - 20px) !important;
+    max-height: calc(100dvh - 20px) !important;
+  }
+  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .ins-split {
+    grid-template-columns: minmax(0, 1fr) !important;
+    overflow-y: auto !important;
+  }
+  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .ins-split > .ins-doc-pane,
+  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .ins-split > .ins-form-pane {
+    overflow: visible !important;
+  }
+  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) .ins-form-pane > .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 480px) {
+  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) .ins-form-pane > .form-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}

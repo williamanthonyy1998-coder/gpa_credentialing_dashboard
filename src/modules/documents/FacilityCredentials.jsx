@@ -1751,7 +1751,7 @@ export default function FacilityCredentials() {
                     {extraction?.ok && !otherMode && !agreementsMode && !irsMode && (
                       <label className="span-2 ocr-confirm credential-flag">
                         <input className="credential-flag-input" type="checkbox" checked={ocrConfirmed} onChange={e => setOcrConfirmed(e.target.checked)} />
-                        <span className="credential-flag-text">I reviewed and confirm the extracted values (suggestions are not saved until confirmed)</span>
+                              <span className="credential-flag-text">I reviewed and confirm the extracted values (suggestions are not saved until confirmed)</span>
                       </label>
                     )}
                   </div>

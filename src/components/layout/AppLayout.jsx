@@ -32,6 +32,8 @@ function ShellChrome({ children }) {
   const [tenantEpoch, setTenantEpoch] = useState(0);
   const [platformClients, setPlatformClients] = useState([]);
   const [platformClientsLoaded, setPlatformClientsLoaded] = useState(false);
+  const [platformClientsLoading, setPlatformClientsLoading] = useState(false);
+  const [platformClientsError, setPlatformClientsError] = useState('');
 
   useEffect(() => {
     const fn = () => nav('/login');
@@ -70,6 +72,8 @@ function ShellChrome({ children }) {
 
     let cancelled = false;
     const refreshPlatformClients = async () => {
+      setPlatformClientsLoading(true);
+      setPlatformClientsError('');
       try {
         const r = await api.get('/clients', { params: { status: 'ACTIVE', pageSize: 100 } });
         if (cancelled) return;
@@ -81,6 +85,7 @@ function ShellChrome({ children }) {
         }));
         setPlatformClients(rows);
         setPlatformClientsLoaded(true);
+        setPlatformClientsError('');
 
         // A tenant that is no longer ACTIVE must not remain selected in the
         // platform admin's tenant context (X-Tenant-Id).
@@ -99,7 +104,10 @@ function ShellChrome({ children }) {
         if (!cancelled) {
           setPlatformClients([]);
           setPlatformClientsLoaded(false);
+          setPlatformClientsError('Unable to load client accounts. Check your session and platform permissions.');
         }
+      } finally {
+        if (!cancelled) setPlatformClientsLoading(false);
       }
     };
 
@@ -199,10 +207,10 @@ function ShellChrome({ children }) {
                     value={tenantId || ''}
                     onChange={onTenantChange}
                     aria-label="Select client account"
-                    disabled={tenantOptions.length === 0}
-                    title={activeTenant?.tenant?.name || (tenantId ? `Current client · ${tenantId}` : 'No active client accounts available')}
+                    disabled={platformClientsLoading || tenantOptions.length === 0}
+                    title={platformClientsError || activeTenant?.tenant?.name || (tenantId ? `Current client · ${tenantId}` : 'No active client accounts available')}
                   >
-                    {!tenantId && <option value="">{tenantOptions.length ? 'Select client…' : 'No client accounts'}</option>}
+                    {!tenantId && <option value="">{platformClientsLoading ? 'Loading client accounts…' : platformClientsError ? 'Client accounts unavailable' : tenantOptions.length ? 'Select client…' : 'No client accounts'}</option>}
                     {tenantOptions.map((t) => (
                       <option key={t.tenantId} value={t.tenantId} disabled={t.usable === false && String(t.tenantId) !== String(tenantId)}>
                         {t.tenant?.name || t.tenantId}
