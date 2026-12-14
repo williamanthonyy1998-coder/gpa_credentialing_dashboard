@@ -23,17 +23,16 @@ const GPA_ITEMS = [
     roles: ['ADMIN', 'CREDENTIALING_MANAGER']
   },
   {
-    to: '/organizations',
+    to: '/practices',
     icon: FolderOpen,
     title: 'Directory',
     match: (p) => (
-      p.startsWith('/organizations')
-      || p.startsWith('/practices')
+      p.startsWith('/practices')
       || p.startsWith('/facilities')
       || p.startsWith('/providers')
       || p.startsWith('/documents')
       || p.startsWith('/licenses')
-      || p.startsWith('/providerOrganizations')
+      || p.startsWith('/organizations')
     )
   },
   { to: '/tasks', icon: ClipboardList, title: 'Tasks', match: (p) => p.startsWith('/tasks') || p.startsWith('/automation') },

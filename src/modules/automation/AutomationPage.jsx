@@ -299,7 +299,7 @@ export default function AutomationPage() {
                       </td>
                       <td style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         {item.enrollmentId && (
-                          <button type="button" className="secondary" onClick={() => nav(`/enrollments?id=${item.enrollmentId}`)}>Open</button>
+                          <button type="button" className="secondary" onClick={() => nav(`/enrollments?activity=${item.enrollmentId}`)}>Open</button>
                         )}
                         {queue === 'escalated' && item.status === 'OPEN' && (
                           <button type="button" className="secondary" disabled={busy} onClick={() => acknowledgeEscalation(item.id)}>Acknowledge</button>

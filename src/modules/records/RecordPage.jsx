@@ -12,16 +12,10 @@ import { fmt, nested } from '../../utils/format';
 import { currentListPath, LIST_KEYS, saveListReturn } from '../../navigation/listReturn';
 
 const PROFILE_TYPES = new Set(['practices', 'facilities', 'providers']);
-const WORKSPACE_TYPES = new Set(['organizations']);
+// Practice-as-root: Organization workspace is demoted from Admin product UX.
+const WORKSPACE_TYPES = new Set();
 
-function listBreadcrumbs(type, scopedId, orgName) {
-  if (scopedId) {
-    return [
-      { label: 'Directory', to: '/practices' },
-      { label: orgName || 'Organization', to: `/organizations/${scopedId}/overview` },
-      { label: config[type]?.title || type }
-    ];
-  }
+function listBreadcrumbs(type) {
   return [
     { label: 'Directory', to: '/practices' },
     { label: config[type]?.title || type }
@@ -249,21 +243,13 @@ export default function RecordPage({ type, scopedId, orgName }) {
   }
 
   // Top-level listings: Back only when a real previous page / return context exists.
-  // Nested org sections: fall back to organization overview — never Dashboard.
-  const back = scopedId
-    ? {
-      label: 'Back to Organization',
-      fallbackHref: `/organizations/${scopedId}/overview`,
-      autoLabel: true,
-      hints: { organizationId: scopedId }
-    }
-    : {
-      label: 'Back',
-      fallbackHref: null,
-      listKey: LIST_KEYS[type],
-      autoLabel: true,
-      hideIfNoTarget: true
-    };
+  const back = {
+    label: 'Back',
+    fallbackHref: null,
+    listKey: LIST_KEYS[type],
+    autoLabel: true,
+    hideIfNoTarget: true
+  };
 
   const practiceStats = isPracticeDirectory ? [
     { label: 'Total practices', value: rows.length, icon: Landmark, tone: 'blue' },
@@ -278,9 +264,9 @@ export default function RecordPage({ type, scopedId, orgName }) {
         eyebrow="RECORD MANAGEMENT"
         title={cfg.title}
         description={isPracticeDirectory
-          ? 'Manage practice profiles, organization relationships, and credentialing details in one place.'
+          ? 'Manage practice profiles, facilities, providers, and credentialing details in one place.'
           : 'Manage records, keep key details current, and maintain a clear operational history.'}
-        breadcrumbs={listBreadcrumbs(type, scopedId, orgName)}
+        breadcrumbs={listBreadcrumbs(type)}
         back={isPracticeDirectory ? undefined : back}
         embedded={Boolean(scopedId)}
         actions={(

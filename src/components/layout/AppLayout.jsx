@@ -9,7 +9,7 @@ import { ShellProvider, useShell } from './ShellContext';
 import { NavigationHistoryProvider } from '../../navigation/NavigationHistoryContext';
 import { roleLabel } from '../../utils/format';
 import { readStoredJson, readStoredString } from '../../utils/storage';
-import api, { getActiveTenantId, isPlatformAccessEnabled, setActiveTenantId, setPlatformAccess, logoutSession } from '../../api/client';
+import { getActiveTenantId, isPlatformAccessEnabled, setActiveTenantId, setPlatformAccess, logoutSession } from '../../api/client';
 
 function ShellChrome({ children }) {
   const [mobile, setMobile] = useState(false);
@@ -30,8 +30,6 @@ function ShellChrome({ children }) {
   const [tenants, setTenants] = useState(() => readStoredJson('credentialing_tenants', []));
   const [tenantId, setTenantId] = useState(() => readStoredString('credentialing_tenant_id'));
   const [tenantEpoch, setTenantEpoch] = useState(0);
-  const [platformClients, setPlatformClients] = useState([]);
-  const [platformClientsLoaded, setPlatformClientsLoaded] = useState(false);
 
   useEffect(() => {
     const fn = () => nav('/login');
@@ -53,80 +51,34 @@ function ShellChrome({ children }) {
     const nextUser = readStoredJson('credentialing_user', {});
     setUser(nextUser);
     setTenants(readStoredJson('credentialing_tenants', []));
-    setTenantId(readStoredString('credentialing_tenant_id'));
     setMobile(false);
     // Cover sessions created before platform-access was persisted on login.
-    if (nextUser?.role === 'ADMIN' && !isPlatformAccessEnabled()) {
-      setPlatformAccess(true);
+    if (nextUser?.role === 'ADMIN') {
+      if (!isPlatformAccessEnabled()) setPlatformAccess(true);
+      // ADMIN operates in authorized global scope — clear any stale client selection.
+      if (getActiveTenantId()) {
+        setActiveTenantId(null);
+        setTenantId('');
+        setTenantEpoch((value) => value + 1);
+      } else {
+        setTenantId('');
+      }
+      return;
     }
+    setTenantId(readStoredString('credentialing_tenant_id'));
   }, [location.pathname]);
 
-  useEffect(() => {
-    if (user?.role !== 'ADMIN') {
-      setPlatformClients([]);
-      setPlatformClientsLoaded(false);
-      return undefined;
-    }
-
-    let cancelled = false;
-    const refreshPlatformClients = async () => {
-      try {
-        const r = await api.get('/clients', { params: { status: 'ACTIVE', pageSize: 100 } });
-        if (cancelled) return;
-        const rows = (r.data?.data || []).map((c) => ({
-          tenantId: c.id,
-          usable: true,
-          platform: true,
-          tenant: { id: c.id, name: c.name, slug: c.slug, status: c.status }
-        }));
-        setPlatformClients(rows);
-        setPlatformClientsLoaded(true);
-
-        // A tenant that is no longer ACTIVE must not remain selected in the
-        // platform admin's tenant context (X-Tenant-Id).
-        const current = getActiveTenantId();
-        if (current && !rows.some((row) => row.tenantId === current)) {
-          setActiveTenantId(null);
-          setTenantId('');
-          setTenantEpoch((value) => value + 1);
-        }
-        const nextCurrent = getActiveTenantId();
-        if (!nextCurrent && rows.length === 1) {
-          setActiveTenantId(rows[0].tenantId);
-          setTenantId(rows[0].tenantId);
-        }
-      } catch {
-        if (!cancelled) {
-          setPlatformClients([]);
-          setPlatformClientsLoaded(false);
-        }
-      }
-    };
-
-    refreshPlatformClients();
-    window.addEventListener('credentialing:clients-changed', refreshPlatformClients);
-    return () => {
-      cancelled = true;
-      window.removeEventListener('credentialing:clients-changed', refreshPlatformClients);
-    };
-  }, [user?.role]);
-
   const usableTenants = useMemo(() => {
-    const memberships = (tenants || []).filter(t => t.usable);
-    if (user?.role !== 'ADMIN') return memberships;
-    // Once the platform client list is loaded, it is authoritative: do not
-    // re-add suspended/inactive clients through older membership metadata.
-    if (platformClientsLoaded) return platformClients;
-    return memberships;
-  }, [tenants, platformClients, platformClientsLoaded, user?.role]);
+    if (user?.role === 'ADMIN') return [];
+    return (tenants || []).filter(t => t.usable);
+  }, [tenants, user?.role]);
 
   const activeTenant = usableTenants.find(t => t.tenantId === tenantId) || usableTenants[0];
 
-  // Keep the platform client selector present for ADMIN users. If the live
-  // client list is temporarily unavailable, retain the login membership cache
-  // and the currently selected tenant as a display-only fallback; never invent
-  // additional selectable client accounts.
+  // Non-ADMIN multi-membership users still need the client switcher.
+  // Platform ADMIN no longer selects a client account for the main workspace.
   const tenantOptions = useMemo(() => {
+    if (user?.role === 'ADMIN') return [];
     const options = [...usableTenants];
     if (tenantId && !options.some((t) => String(t.tenantId) === String(tenantId))) {
       const cached = (tenants || []).find((t) => String(t.tenantId) === String(tenantId));
@@ -137,8 +89,8 @@ function ShellChrome({ children }) {
       });
     }
     return options;
-  }, [usableTenants, tenantId, tenants]);
-  const showTenantSwitcher = user?.role === 'ADMIN' || tenantOptions.length > 1;
+  }, [usableTenants, tenantId, tenants, user?.role]);
+  const showTenantSwitcher = user?.role !== 'ADMIN' && tenantOptions.length > 1;
 
   async function handleLogout() {
     if (loggingOut) return;

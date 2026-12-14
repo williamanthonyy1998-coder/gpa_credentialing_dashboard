@@ -9,7 +9,6 @@ import AcceptInvitation from '../modules/auth/AcceptInvitation';
 import AcceptProviderInvitation from '../modules/auth/AcceptProviderInvitation';
 import Dashboard from '../modules/dashboard/Dashboard';
 import RecordPage from '../modules/records/RecordPage';
-import OrganizationWorkspace from '../modules/organizations/OrganizationWorkspace';
 import EmployeesPage from '../modules/employees/EmployeesPage';
 import AuditPage from '../modules/audit/AuditPage';
 import PracticeProfile from '../modules/practices/PracticeProfile';
@@ -44,7 +43,10 @@ import NotificationPreferencesPage from '../modules/notifications/NotificationPr
 import PortalWorkflowSummary from '../modules/portal/PortalWorkflowSummary';
 import { config } from '../config/resources';
 
-const GENERIC_RECORD_TYPES = Object.keys(config).filter(t => t !== 'enrollments');
+// Practice-as-root: Organizations and providerOrganizations are demoted from Admin product routes.
+const GENERIC_RECORD_TYPES = Object.keys(config).filter(
+  t => !['enrollments', 'organizations', 'providerOrganizations'].includes(t)
+);
 
 function Protected({ children }) {
   return localStorage.getItem('credentialing_user') ? children : <Navigate to="/login" replace />;
@@ -92,7 +94,7 @@ export default function AppRoutes() {
                 <Route path="/providers/new/profile" element={guard(GPA_STAFF_ROLES, <ProviderProfile />)} />
                 <Route path="/providers/:id/profile" element={guard([...GPA_STAFF_ROLES, 'CLIENT_USER'], <ProviderProfile />)} />
                 <Route path="/facilities/:id/credentials" element={guard([...GPA_STAFF_ROLES, 'CLIENT_USER'], <FacilityCredentials />)} />
-                <Route path="/organizations/:id/*" element={guard([...GPA_STAFF_ROLES, 'CLIENT_USER'], <OrganizationWorkspace />)} />
+                <Route path="/organizations/*" element={<Navigate to="/practices" replace />} />
                 <Route path="/credentials" element={guard(GPA_STAFF_ROLES, <CredentialsCenter />)} />
                 <Route path="/audit" element={guard(GPA_STAFF_ROLES, <AuditPage />)} />
                 <Route path="/employees" element={guard(GPA_ADMIN_ROLES, <EmployeesPage />)} />

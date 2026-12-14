@@ -292,10 +292,11 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
 
   useEffect(() => {
     const editId = searchParams.get('edit');
-    const activityId = searchParams.get('activity');
+    // Support both ?activity= and legacy/automation ?id= deep-links into the activity drawer.
+    const activityId = searchParams.get('activity') || searchParams.get('id');
     if (activityId) {
       setActivityEnrollmentId(activityId);
-      patchParams({ activity: null });
+      patchParams({ activity: null, id: null });
     } else if (editId) {
       openDetail(editId);
       patchParams({ edit: null });
@@ -309,10 +310,12 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
     setEditForm(null);
     setCreateOpen(false);
     setActivityEnrollmentId(id);
+    patchParams({ activity: id, id: null, page: String(page || 1) });
   }
 
   function closeActivity() {
     setActivityEnrollmentId(null);
+    patchParams({ activity: null, id: null });
     load();
   }
 

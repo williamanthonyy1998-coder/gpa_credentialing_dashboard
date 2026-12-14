@@ -1,51 +1,73 @@
 import React, { useEffect, useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import {
-  AlertTriangle, Building2, Cake, CalendarClock, CheckCircle2, ClipboardCheck, ClipboardList,
-  CreditCard, FileWarning, Gift, Inbox, Landmark, ListTodo, MapPin, RefreshCw, ShieldCheck,
-  Stethoscope, UserCheck, UserMinus, Users
+  AlertTriangle, Cake, CalendarClock, CheckCircle2, ClipboardCheck,
+  Gift, Landmark, MapPin, ShieldCheck, Stethoscope, UserCheck, UserMinus, Users
 } from 'lucide-react';
-import api, { getActiveTenantId } from '../../api/client';
+import api, { getActiveTenantId, isPlatformAccessEnabled } from '../../api/client';
 import StatCard from '../../components/common/StatCard';
 import { fmt, todayLabel } from '../../utils/format';
 import { readStoredJson } from '../../utils/storage';
 
-function WidgetPanel({ title, to, children, empty }) {
+function SectionHead({ title, supporting, action }) {
   return (
-    <section className="panel">
-      <div className="panel-heading">
-        <h2>{title}</h2>
-        {to ? <NavLink to={to} className="text-link">View all →</NavLink> : null}
+    <div className="dash-section-head">
+      <div className="dash-section-copy">
+        <h3>{title}</h3>
+        {supporting ? <p>{supporting}</p> : null}
       </div>
-      {empty ? (
-        <div className="empty">
-          <b>Nothing here yet</b>
-          <span>Counts and lists update from live workspace data.</span>
-        </div>
-      ) : (
-        <div className="queue-list">{children}</div>
-      )}
-    </section>
+      {action || null}
+    </div>
   );
 }
 
-function QueueRow({ to, icon: Icon, title, meta, date, badge }) {
-  const inner = (
-    <div className="queue-row">
-      <div className={`queue-avatar${badge === 'teal' ? ' teal' : ''}`}>
-        {Icon ? <Icon size={15} /> : <ClipboardList size={15} />}
-      </div>
-      <div className="queue-main">
-        <b>{title}</b>
-        {meta ? <span>{meta}</span> : null}
-      </div>
-      {date ? <div className="queue-date">{date}</div> : null}
+function MetricSkeletonRow({ count = 4 }) {
+  return (
+    <div className="metric-grid dash-kpi" aria-hidden="true">
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="metric-card dash-skeleton-card">
+          <div className="dash-skel dash-skel-icon" />
+          <div className="dash-skel dash-skel-label" />
+          <div className="dash-skel dash-skel-value" />
+        </div>
+      ))}
     </div>
   );
-  if (to) {
-    return <Link to={to} className="queue-row-link">{inner}</Link>;
-  }
-  return inner;
+}
+
+function OccasionPanel({ title, icon: Icon, todayItems, upcomingItems, emptyToday, emptyUpcoming, renderItem }) {
+  return (
+    <section className="dash-occasion-panel panel">
+      <div className="panel-heading dash-occasion-heading">
+        <div className="dash-occasion-title">
+          <span className="dash-occasion-icon" aria-hidden="true"><Icon size={18} /></span>
+          <h2>{title}</h2>
+        </div>
+      </div>
+      <div className="dash-occasion-body">
+        <div className="dash-occasion-group">
+          <div className="dash-occasion-caption">Today</div>
+          {todayItems.length ? (
+            <ul className="dash-occasion-list">{todayItems.map(renderItem)}</ul>
+          ) : (
+            <div className="empty dash-occasion-empty">
+              <b>{emptyToday}</b>
+            </div>
+          )}
+        </div>
+        <div className="dash-occasion-group">
+          <div className="dash-occasion-caption">Upcoming</div>
+          {upcomingItems.length ? (
+            <ul className="dash-occasion-list scroll-region">{upcomingItems.map(renderItem)}</ul>
+          ) : (
+            <div className="empty dash-occasion-empty">
+              <b>{emptyUpcoming}</b>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
 }
 
 export default function Dashboard() {
@@ -56,9 +78,10 @@ export default function Dashboard() {
   const user = readStoredJson('credentialing_user', {});
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
+  const isAdminGlobal = user?.role === 'ADMIN' && isPlatformAccessEnabled();
 
   async function load(activeTenantId = getActiveTenantId()) {
-    if (!activeTenantId) {
+    if (!activeTenantId && !(user?.role === 'ADMIN' && isPlatformAccessEnabled())) {
       setData(null);
       setError('');
       setLoading(false);
@@ -66,9 +89,13 @@ export default function Dashboard() {
     }
     setLoading(true);
     setError('');
-    try { setData((await api.get('/dashboard')).data); }
-    catch (e) { setError(e.response?.data?.error || 'Unable to load dashboard.'); }
-    finally { setLoading(false); }
+    try {
+      setData((await api.get('/dashboard')).data);
+    } catch (e) {
+      setError(e.response?.data?.error || 'Unable to load dashboard.');
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
@@ -84,16 +111,14 @@ export default function Dashboard() {
 
   const m = data?.metrics || {};
   const v = (n) => (loading ? '—' : (n ?? 0));
+  const needsTenant = !tenantId && !isAdminGlobal;
 
-  const recentAudit = data?.recentAudit || [];
-  const upcomingFollowUps = data?.upcomingFollowUps || [];
-  const expiringList = data?.expiringList || [];
-  const birthdays = data?.birthdays || [];
-  const anniversaries = data?.anniversaries || [];
-  const taskQueue = data?.tasks || [];
-  const openCases = data?.cases || [];
-  const openEnrollments = data?.enrollments || [];
-  const needsTenant = !tenantId;
+  const birthdaysToday = data?.birthdaysToday
+    || (Array.isArray(data?.birthdays) ? data.birthdays : []);
+  const birthdaysUpcoming = data?.birthdaysUpcoming || [];
+  const anniversariesToday = data?.anniversariesToday
+    || (Array.isArray(data?.anniversaries) ? data.anniversaries : []);
+  const anniversariesUpcoming = data?.anniversariesUpcoming || [];
 
   return (
     <div className="page dash-page">
@@ -102,186 +127,232 @@ export default function Dashboard() {
           Select a client account in the top bar to load this dashboard.
         </div>
       )}
-      {error && <div className="error banner">{error}</div>}
+      {error && <div className="error banner" role="alert">{error}</div>}
 
       <section className="dash-hero">
         <div className="dash-hero-left">
-          <div className="dash-kicker">YOUR WORKSPACE AT A GLANCE</div>
-          <h1>{greet}. See what needs your <span>attention</span>.</h1>
-          <p>Live metrics from directory, credentialing, enrollments, and team operations—select any KPI to open the filtered workspace view.</p>
+          <div className="dash-kicker">
+            {isAdminGlobal ? 'ADMIN DASHBOARD AT A GLANCE' : 'YOUR WORKSPACE AT A GLANCE'}
+          </div>
+          <p className="dash-greeting">{greet}</p>
+          <h1>See what needs your <span>attention.</span></h1>
+          <p>
+            {isAdminGlobal
+              ? 'Live platform metrics across practices, credentialing, enrollments, and operations—select any KPI to open the matching workspace.'
+              : 'Your practices, facilities, provider network, and enrollment work in one place.'}
+          </p>
           <div className="dash-hero-links">
-            <NavLink to="/organizations" className="ghost-link">Directory →</NavLink>
-            <NavLink to="/enrollments" className="ghost-link">Enrollments →</NavLink>
+            <NavLink to="/practices" className="ghost-link">Directory →</NavLink>
+            <NavLink to="/enrollments" className="ghost-link">Credentialing →</NavLink>
           </div>
           <div className="muted dash-hero-meta">{todayLabel()} · {user.name || 'Workspace user'}</div>
         </div>
         <div className="dash-hero-right">
-          <div className="dash-kicker light">YOUR NEXT STEP</div>
+          <div className="dash-kicker light">CONTINUE YOUR WORK</div>
           <h2>Continue your work</h2>
-          <p>Open a dashboard or select a KPI below to review the records behind it.</p>
-          <NavLink to="/organizations" className="primary">View Directory →</NavLink>
-          <NavLink to="/enrollments" className="dash-sublink">View enrollments →</NavLink>
+          <p>Jump back into directory records or open enrollments that need follow-up.</p>
+          <NavLink to="/practices" className="primary">View Directory →</NavLink>
+          <NavLink to="/enrollments" className="dash-sublink">View Enrollments →</NavLink>
         </div>
       </section>
 
-      <div className="dash-section-head">
-        <h3>Directory</h3>
-        <NavLink to="/organizations" className="text-link">View dashboard →</NavLink>
-      </div>
-      <div className="metric-grid dash-kpi">
-        <StatCard label="Practices" value={v(m.practices)} icon={Landmark} to="/practices" tone="navy" hint="in directory" />
-        <StatCard label="Facilities" value={v(m.facilities)} icon={MapPin} to="/facilities" tone="green" hint="in directory" />
-        <StatCard label="Providers" value={v(m.providers)} icon={Stethoscope} to="/providers" tone="blue" hint="all records" />
-        <StatCard label="Active Providers" value={v(m.activeProviders)} icon={UserCheck} to="/providers" tone="green" hint="status active" />
-        <StatCard label="Organizations" value={v(m.organizations)} icon={Building2} to="/organizations" tone="navy" hint="legal entities" />
-        <StatCard label="Payers" value={v(m.payers)} icon={ShieldCheck} to="/payers" tone="blue" hint="payer directory" />
-        <StatCard label="Employees" value={v(m.employees)} icon={Users} to="/employees" tone="navy" hint="active accounts" />
-        <StatCard label="On leave today" value={v(m.onLeaveToday)} icon={UserMinus} to="/employees?tab=leave" tone="warning" hint="approved leave" />
-        <StatCard label="Checked in today" value={v(m.checkedInToday)} icon={UserCheck} to="/employees?tab=attendance" tone="blue" hint="open attendance" />
-      </div>
-
-      <div className="dash-section-head">
-        <h3>Credentialing & enrollments</h3>
-        <NavLink to="/enrollments" className="text-link">View enrollments →</NavLink>
-      </div>
-      <div className="metric-grid dash-kpi">
-        <StatCard label="Open cases" value={v(m.activeCases)} icon={RefreshCw} to="/cases" tone="warning" hint="not finalized" />
-        <StatCard label="Open enrollments" value={v(m.pendingEnrollments)} icon={ClipboardCheck} to="/enrollments" tone="navy" hint="in progress" />
-        <StatCard label="Approved enrollments" value={v(m.approvedEnrollments)} icon={CheckCircle2} to="/enrollments?status=APPROVED" tone="green" hint="finalized" />
-        <StatCard label="Denied enrollments" value={v(m.rejectedEnrollments)} icon={AlertTriangle} to="/enrollments?status=DENIED" tone="danger" hint="denied" />
-        <StatCard label="Overdue follow-ups" value={v(m.overdueFollowUps)} icon={CalendarClock} to="/enrollments?overdue=1" tone="danger" hint="enrollment follow-ups" />
-        <StatCard label="Pending intake" value={v(m.pendingIntake)} icon={Inbox} to="/intake" tone="blue" hint="provider intake" />
-        <StatCard label="Documents expiring" value={v(m.expiringDocuments)} icon={FileWarning} to="/credentials" tone="warning" hint="next 30 days" />
-        <StatCard label="Missing credentials" value={v(m.missingCredentials)} icon={CreditCard} to="/credentials" tone="danger" hint="required docs" />
-      </div>
-
-      <div className="dash-section-head">
-        <h3>Tasks & workflow</h3>
-        <button type="button" className="secondary" onClick={load}><RefreshCw size={14} /> Refresh</button>
-      </div>
-      <div className="metric-grid dash-kpi dash-kpi-tasks">
-        <StatCard label="My open tasks" value={v(m.myTasks)} icon={ListTodo} to="/tasks" tone="navy" hint="assigned to you" />
-        <StatCard label="Overdue tasks" value={v(m.overdueTasks)} icon={AlertTriangle} to="/tasks" tone="danger" hint="past due" />
-      </div>
-
-      <div className="dash-section-head">
-        <h3>Queues & activity</h3>
-      </div>
-      <div className="dashboard-grid dash-activity-grid">
-        <div className="dash-activity-column">
-        <WidgetPanel title="Open credentialing cases" to="/cases" empty={!openCases.length}>
-          {openCases.map((c) => {
-            const p = c.provider;
-            const name = p ? `${p.firstName || ''} ${p.lastName || ''}`.trim() : 'Case';
-            return (
-              <QueueRow
-                key={c.id}
-                to="/cases"
-                icon={RefreshCw}
-                title={c.caseNumber || name}
-                meta={[name, c.practice?.name].filter(Boolean).join(' · ')}
-                date={fmt(c.dueAt)}
-              />
-            );
-          })}
-        </WidgetPanel>
-
-        <WidgetPanel title="Task queue" to="/tasks" empty={!taskQueue.length}>
-          {taskQueue.map((t) => (
-            <QueueRow
-              key={t.id}
-              to="/tasks"
-              icon={ListTodo}
-              title={t.title}
-              meta={t.assignedTo?.name ? `Assignee: ${t.assignedTo.name}` : undefined}
-              date={fmt(t.dueAt)}
-            />
-          ))}
-        </WidgetPanel>
-
-        <WidgetPanel title="Expiring credentials" to="/credentials" empty={!expiringList.length}>
-          {expiringList.map((d) => (
-            <QueueRow
-              key={d.id}
-              to="/credentials"
-              icon={FileWarning}
-              title={d.title}
-              meta={d.type}
-              date={fmt(d.expiresAt)}
-            />
-          ))}
-        </WidgetPanel>
-
-        <WidgetPanel title="Birthdays today" to="/providers" empty={!birthdays.length}>
-          {birthdays.map((p) => (
-            <QueueRow
-              key={p.id}
-              to={`/providers?q=${encodeURIComponent(p.name || '')}`}
-              icon={Cake}
-              title={p.name}
-              meta="Provider birthday"
-              badge="teal"
-            />
-          ))}
-        </WidgetPanel>
+      <SectionHead
+        title="Directory"
+        supporting="Your practices, facilities and provider network."
+        action={<NavLink to="/practices" className="text-link">View practices →</NavLink>}
+      />
+      {loading && !data ? (
+        <MetricSkeletonRow count={4} />
+      ) : (
+        <div className="metric-grid dash-kpi">
+          <StatCard
+            category
+            label="Practices"
+            value={v(m.practices)}
+            icon={Landmark}
+            to="/practices"
+            tone="navy"
+            active={loading ? undefined : m.activePractices}
+            inactive={loading ? undefined : m.inactivePractices}
+          />
+          <StatCard
+            category
+            label="Facilities"
+            value={v(m.facilities)}
+            icon={MapPin}
+            to="/facilities"
+            tone="green"
+            active={loading ? undefined : m.activeFacilities}
+            inactive={loading ? undefined : m.inactiveFacilities}
+          />
+          <StatCard
+            category
+            label="Providers"
+            value={v(m.providers)}
+            icon={Stethoscope}
+            to="/providers"
+            tone="blue"
+            active={loading ? undefined : m.activeProviders}
+            inactive={loading ? undefined : m.inactiveProviders}
+          />
+          <StatCard
+            category
+            label="Individual Practitioners"
+            value={v(m.individualPractitioners ?? m.activeProviders)}
+            icon={UserCheck}
+            to="/providers"
+            tone="green"
+            hint="active practitioners"
+          />
         </div>
-        <div className="dash-activity-column">
-        <WidgetPanel title="Open enrollments" to="/enrollments" empty={!openEnrollments.length}>
-          {openEnrollments.map((e) => {
-            const p = e.provider;
-            const name = p ? `${p.firstName || ''} ${p.lastName || ''}`.trim() : e.applicationNo;
-            return (
-              <QueueRow
-                key={e.id}
-                to={`/enrollments?q=${encodeURIComponent(e.applicationNo || '')}`}
-                icon={ClipboardCheck}
-                title={e.applicationNo || name}
-                meta={[name, e.payerPlan?.payer?.name].filter(Boolean).join(' · ')}
-                date={fmt(e.nextFollowUpAt)}
-              />
-            );
-          })}
-        </WidgetPanel>
+      )}
 
-        <WidgetPanel title="Upcoming follow-ups" to="/enrollments" empty={!upcomingFollowUps.length}>
-          {upcomingFollowUps.map((e) => (
-            <QueueRow
-              key={e.id}
-              to={`/enrollments?q=${encodeURIComponent(e.applicationNo || '')}`}
-              icon={CalendarClock}
-              title={e.applicationNo}
-              meta={e.status?.replaceAll('_', ' ')}
-              date={fmt(e.nextFollowUpAt)}
-            />
-          ))}
-        </WidgetPanel>
-
-        <WidgetPanel title="Recent audit activity" to="/audit" empty={!recentAudit.length}>
-          {recentAudit.map((a) => (
-            <QueueRow
-              key={a.id}
-              to="/audit"
-              icon={ShieldCheck}
-              title={`${a.action} · ${a.entityType || 'record'}`}
-              meta={a.actor?.name || a.actor?.email}
-              date={fmt(a.createdAt)}
-            />
-          ))}
-        </WidgetPanel>
-
-        <WidgetPanel title="Anniversaries today" to="/organizations" empty={!anniversaries.length}>
-          {anniversaries.map((o) => (
-            <QueueRow
-              key={o.id}
-              to={`/organizations/${o.id}/overview`}
-              icon={Gift}
-              title={o.name}
-              meta="Organization established"
-              badge="teal"
-            />
-          ))}
-        </WidgetPanel>
+      <SectionHead
+        title="Credentialing"
+        supporting="Enrollment progress and work needing attention."
+        action={<NavLink to="/enrollments" className="text-link">View enrollments →</NavLink>}
+      />
+      {loading && !data ? (
+        <MetricSkeletonRow count={4} />
+      ) : (
+        <div className="metric-grid dash-kpi">
+          <StatCard
+            category
+            label="Open Enrollments"
+            value={v(m.pendingEnrollments)}
+            icon={ClipboardCheck}
+            to="/enrollments"
+            tone="navy"
+            status="In progress"
+            hint="not finalized"
+          />
+          <StatCard
+            category
+            label="Overdue Follow-ups"
+            value={v(m.overdueFollowUps)}
+            icon={CalendarClock}
+            to="/enrollments?overdue=1"
+            tone="danger"
+            status="Needs follow-up"
+            hint="past due"
+          />
+          <StatCard
+            category
+            label="Action Required"
+            value={v(m.actionRequired)}
+            icon={AlertTriangle}
+            to="/enrollments"
+            tone="warning"
+            status="Attention"
+            hint="info needed"
+          />
+          <StatCard
+            category
+            label="Approved Today"
+            value={v(m.approvedToday)}
+            icon={CheckCircle2}
+            to="/enrollments?status=APPROVED"
+            tone="green"
+            status="Finalized"
+            hint="approved today"
+          />
         </div>
+      )}
+
+      <SectionHead
+        title="Workspace"
+        supporting="Payers and people supporting your operations."
+      />
+      {loading && !data ? (
+        <MetricSkeletonRow count={4} />
+      ) : (
+        <div className="metric-grid dash-kpi dash-kpi-workspace">
+          <StatCard
+            category
+            label="Payers"
+            value={v(m.payers)}
+            icon={ShieldCheck}
+            to="/payers"
+            tone="blue"
+            hint="payer directory"
+          />
+          <StatCard
+            category
+            label="Employees"
+            value={v(m.employees)}
+            icon={Users}
+            to="/employees"
+            tone="navy"
+            hint="active accounts"
+          />
+          {(m.onLeaveToday != null || loading) && (
+            <StatCard
+              category
+              label="On Leave Today"
+              value={v(m.onLeaveToday)}
+              icon={UserMinus}
+              to="/employees?tab=leave"
+              tone="warning"
+              hint="approved leave"
+            />
+          )}
+          {(m.checkedInToday != null || loading) && (
+            <StatCard
+              category
+              label="Checked In Today"
+              value={v(m.checkedInToday)}
+              icon={UserCheck}
+              to="/employees?tab=attendance"
+              tone="blue"
+              hint="open attendance"
+            />
+          )}
+        </div>
+      )}
+
+      <SectionHead
+        title="People & milestones"
+        supporting="Today and upcoming birthdays and anniversaries."
+      />
+      <div className="dash-occasion-grid">
+        <OccasionPanel
+          title="Birthdays"
+          icon={Cake}
+          todayItems={loading ? [] : birthdaysToday}
+          upcomingItems={loading ? [] : birthdaysUpcoming}
+          emptyToday={loading ? 'Loading…' : 'No birthdays today'}
+          emptyUpcoming={loading ? 'Loading…' : 'No upcoming birthdays in the next 30 days'}
+          renderItem={(p) => (
+            <li key={p.id} className="dash-occasion-item">
+              <NavLink to={`/providers?q=${encodeURIComponent(p.name || '')}`} className="dash-occasion-link">
+                <div className="dash-occasion-main">
+                  <b>{p.name}</b>
+                  {p.age != null ? <span>Turning {p.age}</span> : <span>Provider</span>}
+                </div>
+                <time className="dash-occasion-date">{fmt(p.date || p.dateOfBirth)}</time>
+              </NavLink>
+            </li>
+          )}
+        />
+        <OccasionPanel
+          title="Anniversaries"
+          icon={Gift}
+          todayItems={loading ? [] : anniversariesToday}
+          upcomingItems={loading ? [] : anniversariesUpcoming}
+          emptyToday={loading ? 'Loading…' : 'No anniversaries today'}
+          emptyUpcoming={loading ? 'Loading…' : 'No upcoming anniversaries in the next 30 days'}
+          renderItem={(o) => (
+            <li key={o.id} className="dash-occasion-item">
+              <NavLink to="/practices" className="dash-occasion-link">
+                <div className="dash-occasion-main">
+                  <b>{o.name}</b>
+                  {o.years != null ? <span>{o.years} year{o.years === 1 ? '' : 's'}</span> : <span>Anniversary</span>}
+                </div>
+                <time className="dash-occasion-date">{fmt(o.date || o.establishedAt)}</time>
+              </NavLink>
+            </li>
+          )}
+        />
       </div>
     </div>
   );

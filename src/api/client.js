@@ -59,7 +59,7 @@ export function setActiveTenantId(tenantId) {
   }
 }
 
-/** Platform ADMIN elevated mode — backend still requires X-Tenant-Id for tenant-scoped APIs. */
+/** Platform ADMIN elevated mode — with X-Platform-Access and no X-Tenant-Id, ADMIN uses global scope. */
 export function setPlatformAccess(enabled) {
   if (enabled) localStorage.setItem('credentialing_platform_access', '1');
   else localStorage.removeItem('credentialing_platform_access');
@@ -89,11 +89,16 @@ export function clearAuthStorage() {
 export function persistSessionUser(user, tenants, defaultTenantId) {
   if (user) localStorage.setItem('credentialing_user', JSON.stringify(user));
   localStorage.setItem('credentialing_tenants', JSON.stringify(tenants || []));
-  const usable = (tenants || []).filter(t => t.usable);
-  const selected = defaultTenantId || (usable.length === 1 ? usable[0].tenantId : '');
-  if (selected) localStorage.setItem('credentialing_tenant_id', selected);
-  else localStorage.removeItem('credentialing_tenant_id');
-  // Platform ADMIN may operate on any ACTIVE tenant via X-Platform-Access + X-Tenant-Id.
+  // Platform ADMIN uses authorized global scope (X-Platform-Access, no client selection).
+  // Other roles still auto-select when there is exactly one usable membership.
+  if (user?.role === 'ADMIN') {
+    localStorage.removeItem('credentialing_tenant_id');
+  } else {
+    const usable = (tenants || []).filter(t => t.usable);
+    const selected = defaultTenantId || (usable.length === 1 ? usable[0].tenantId : '');
+    if (selected) localStorage.setItem('credentialing_tenant_id', selected);
+    else localStorage.removeItem('credentialing_tenant_id');
+  }
   setPlatformAccess(user?.role === 'ADMIN');
   // Explicitly scrub any legacy JWT copies.
   localStorage.removeItem('credentialing_token');

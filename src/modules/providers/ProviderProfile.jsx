@@ -66,7 +66,7 @@ export default function ProviderProfile() {
   const [cases, setCases] = useState([]);
   const [documents, setDocuments] = useState([]);
   const [attention, setAttention] = useState({ counts: {}, expiringSoon: [] });
-  const [affTab, setAffTab] = useState('organizations');
+  const [affTab, setAffTab] = useState('practices');
   const [error, setError] = useState('');
   const [editModal, setEditModal] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -160,7 +160,6 @@ export default function ProviderProfile() {
 
   const addr = detail?.address || {};
   const displayName = providerName(detail) || (isNew ? 'New Provider' : 'Provider');
-  const orgAffiliations = detail?.organizations || [];
   const practiceAffiliations = detail?.practices || [];
   const facilityAffiliations = detail?.facilities || [];
   const licenses = licenseRows.length ? licenseRows : (detail?.licenses || []);
@@ -198,13 +197,6 @@ export default function ProviderProfile() {
         await api.post('/directory/provider-practices', { providerId: pid, practiceId: row.id });
       } else if (kind === 'facility') {
         await api.post('/directory/provider-facilities', { providerId: pid, facilityId: row.id, approvalStatus: 'Pending' });
-      } else {
-        await api.post('/providerOrganizations', {
-          providerId: pid,
-          organizationId: row.id,
-          status: 'ACTIVE',
-          effectiveAt: new Date().toISOString()
-        });
       }
       await loadDetail(pid);
       setEditModal(null);
@@ -216,12 +208,6 @@ export default function ProviderProfile() {
   async function removeFacilityAff(facilityId) {
     if (!confirm('Remove facility affiliation?')) return;
     await api.delete(`/directory/provider-facilities/${providerId}/${facilityId}`);
-    await loadDetail(providerId);
-  }
-
-  async function removeOrgAff(affiliationId) {
-    if (!confirm('Remove organization affiliation?')) return;
-    await api.delete(`/providerOrganizations/${affiliationId}`);
     await loadDetail(providerId);
   }
 
@@ -279,10 +265,7 @@ export default function ProviderProfile() {
 
   async function runAffiliationSearch() {
     const q = searchQ.trim();
-    if (affTab === 'organizations') {
-      const r = await api.get('/organizations', { params: { q, limit: 20 } });
-      setSearchHits(r.data);
-    } else if (affTab === 'practices') {
+    if (affTab === 'practices') {
       const r = await api.get('/practices', { params: { q, limit: 20 } });
       setSearchHits(r.data);
     } else {
@@ -299,7 +282,7 @@ export default function ProviderProfile() {
       npi={detail?.npi}
       completion={completion}
       breadcrumb={[
-        { label: 'Directory', to: '/organizations' },
+        { label: 'Directory', to: '/practices' },
         { label: 'Providers', to: '/providers' },
         { label: displayName },
         { label: STEPS[stepIndex]?.label || 'Personal & Professional' }
@@ -748,7 +731,6 @@ export default function ProviderProfile() {
             <button type="button" className="icon-round" onClick={() => { setEditModal('affiliation'); setSearchHits([]); setSearchQ(''); }} aria-label="Add affiliation" title="Add affiliation"><Plus size={14} /></button>
           </div>
           <div className="tab-row">
-            <button type="button" className={`tab-btn ${affTab === 'organizations' ? 'active' : ''}`} onClick={() => setAffTab('organizations')}>Organizations</button>
             <button type="button" className={`tab-btn ${affTab === 'practices' ? 'active' : ''}`} onClick={() => setAffTab('practices')}>Practices</button>
             <button type="button" className={`tab-btn ${affTab === 'facilities' ? 'active' : ''}`} onClick={() => setAffTab('facilities')}>Facilities</button>
           </div>
@@ -764,30 +746,6 @@ export default function ProviderProfile() {
                 </tr>
               </thead>
               <tbody>
-                {affTab === 'organizations' && orgAffiliations.map((a, i) => (
-                  <tr key={a.id}>
-                    <td className="col-index" data-label="#">{i + 1}</td>
-                    <td className="cell-strong" data-label="Name"><span className="cell-clip" title={a.organization?.legalName || '—'}>{a.organization?.legalName || '—'}</span></td>
-                    <td className="col-mid" data-label="Role / Status"><span className="cell-clip" title={a.affiliationTitle || a.status || '—'}>{a.affiliationTitle || a.status || '—'}</span></td>
-                    <td className="col-date" data-label="Effective">{fmtDate(a.effectiveAt)}</td>
-                    <td className="col-actions" data-label="Actions">
-                      <RowActions>
-                        <IconButton
-                          icon={Eye}
-                          label="View organization"
-                          tone="view"
-                          onClick={() => nav(`/organizations/${a.organizationId}/overview`)}
-                        />
-                        <IconButton
-                          icon={Trash2}
-                          label="Remove"
-                          tone="delete"
-                          onClick={() => removeOrgAff(a.id)}
-                        />
-                      </RowActions>
-                    </td>
-                  </tr>
-                ))}
                 {affTab === 'practices' && practiceAffiliations.map((a, i) => (
                   <tr key={`${a.providerId}-${a.practiceId}`}>
                     <td className="col-index" data-label="#">{i + 1}</td>
@@ -830,7 +788,6 @@ export default function ProviderProfile() {
                     </td>
                   </tr>
                 ))}
-                {affTab === 'organizations' && !orgAffiliations.length && <tr><td colSpan="5" className="table-empty">No organization affiliations.</td></tr>}
                 {affTab === 'practices' && !practiceAffiliations.length && <tr><td colSpan="5" className="table-empty">No practice affiliations.</td></tr>}
                 {affTab === 'facilities' && !facilityAffiliations.length && <tr><td colSpan="5" className="table-empty">No facility affiliations.</td></tr>}
               </tbody>
@@ -1012,7 +969,7 @@ export default function ProviderProfile() {
                       type="button"
                       className="small-action"
                       onClick={() => assignAffiliation(
-                        affTab === 'organizations' ? 'organization' : affTab === 'practices' ? 'practice' : 'facility',
+                        affTab === 'practices' ? 'practice' : 'facility',
                         row
                       )}
                     >

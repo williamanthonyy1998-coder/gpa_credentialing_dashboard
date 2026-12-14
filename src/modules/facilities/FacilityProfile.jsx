@@ -82,7 +82,6 @@ export default function FacilityProfile() {
         listKey: 'facilities',
         facilityId,
         practiceId: detail?.practiceId || location.state?.practiceId,
-        organizationId: detail?.organizationId || location.state?.organizationId,
         providerId
       }
     });
@@ -187,7 +186,7 @@ export default function FacilityProfile() {
   const openDays = DAYS.filter(d => schedule[d]?.open).length;
   const completion = useMemo(() => {
     const addr = detail?.address || {};
-    const basic = detail?.name && (detail?.organizationId || detail?.practiceId);
+    const basic = detail?.name && detail?.practiceId;
     const address = addr.street && addr.city && addr.state;
     const timings = openDays > 0;
     const providersDone = affiliations.length > 0;
@@ -260,13 +259,7 @@ export default function FacilityProfile() {
       taxId={practice?.taxId}
       completion={completion}
       breadcrumb={[
-        { label: 'Directory', to: '/organizations' },
-        ...(detail?.organizationId || practice?.organizationId
-          ? [{
-            label: detail?.organization?.legalName || practice?.organization?.legalName || 'Organization',
-            to: `/organizations/${detail?.organizationId || practice?.organizationId}/overview`
-          }]
-          : []),
+        { label: 'Directory', to: '/practices' },
         ...(detail?.practiceId || practice?.id
           ? [
             { label: 'Practices', to: '/practices' },
@@ -285,8 +278,7 @@ export default function FacilityProfile() {
           : '/facilities'
       }
       backHints={{
-        practiceId: location.state?.practiceId || detail?.practiceId,
-        organizationId: location.state?.organizationId || detail?.organizationId || practice?.organizationId
+        practiceId: location.state?.practiceId || detail?.practiceId
       }}
       dirty={dirty}
       practices={practices}
@@ -299,8 +291,7 @@ export default function FacilityProfile() {
         const createState = {
           returnTo: currentListPath(`/facilities/${facilityId || 'new'}/profile`, `?step=${stepKey}`),
           listKey: 'facilities',
-          practiceId: detail?.practiceId || location.state?.practiceId,
-          organizationId: detail?.organizationId || location.state?.organizationId
+          practiceId: detail?.practiceId || location.state?.practiceId
         };
         if (isNew) {
           setDetail(null);
@@ -547,20 +538,19 @@ export default function FacilityProfile() {
             </div>
             {editModal === 'basic' && (
               <BasicFacilityForm
-                key={`facility-basic-${formKey}-${location.state?.practiceId || ''}-${location.state?.organizationId || ''}`}
+                key={`facility-basic-${formKey}-${location.state?.practiceId || ''}`}
                 detail={detail}
                 practices={practices}
                 saving={saving}
                 defaults={{
-                  practiceId: location.state?.practiceId || '',
-                  organizationId: location.state?.organizationId || ''
+                  practiceId: location.state?.practiceId || ''
                 }}
                 onSave={async (form) => {
+                  if (!form.practiceId) throw new Error('Practice is required.');
                   await saveFacility({
                     name: form.name,
                     npi: form.npi || null,
-                    practiceId: form.practiceId || null,
-                    organizationId: form.organizationId || null,
+                    practiceId: form.practiceId,
                     contactName: form.contactName || null,
                     contactTitle: form.contactTitle || null,
                     phone: form.phone || null,
@@ -626,12 +616,10 @@ export default function FacilityProfile() {
 function BasicFacilityForm({ detail, practices, onSave, saving, defaults = {} }) {
   const [form, setForm] = useState(() => {
     const practiceId = detail?.practiceId || defaults.practiceId || '';
-    const practice = practices.find(p => p.id === practiceId);
     return {
       name: detail?.name || '',
       npi: detail?.npi || '',
       practiceId,
-      organizationId: detail?.organizationId || defaults.organizationId || practice?.organizationId || '',
       contactName: detail?.contactName || '',
       contactTitle: detail?.contactTitle || '',
       phone: detail?.phone || '',
@@ -641,23 +629,12 @@ function BasicFacilityForm({ detail, practices, onSave, saving, defaults = {} })
     };
   });
 
-  useEffect(() => {
-    if (!form.practiceId || form.organizationId) return;
-    const practice = practices.find(p => p.id === form.practiceId);
-    if (practice?.organizationId) {
-      setForm(prev => ({ ...prev, organizationId: practice.organizationId }));
-    }
-  }, [practices, form.practiceId, form.organizationId]);
-
   return (
     <form className="form-grid" onSubmit={e => { e.preventDefault(); onSave(form); }}>
       <label className="span-2">Facility Name<input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
       <label>NPI<input value={form.npi} onChange={e => setForm({ ...form, npi: e.target.value })} /></label>
       <label>Practice
-        <select value={form.practiceId} onChange={e => {
-          const practice = practices.find(p => p.id === e.target.value);
-          setForm({ ...form, practiceId: e.target.value, organizationId: practice?.organizationId || form.organizationId });
-        }}>
+        <select required value={form.practiceId} onChange={e => setForm({ ...form, practiceId: e.target.value })}>
           <option value="">Select…</option>
           {practices.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>

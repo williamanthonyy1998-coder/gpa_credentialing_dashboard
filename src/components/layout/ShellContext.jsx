@@ -6,9 +6,12 @@ const SECONDARY_SIDEBAR_COLLAPSED_KEY = 'credentialing_secondary_sidebar_collaps
 
 function readSecondarySidebarCollapsed() {
   try {
-    return localStorage.getItem(SECONDARY_SIDEBAR_COLLAPSED_KEY) === '1';
+    const stored = localStorage.getItem(SECONDARY_SIDEBAR_COLLAPSED_KEY);
+    // Default collapsed when unset so initial load and refresh stay compact.
+    if (stored === null) return true;
+    return stored === '1';
   } catch {
-    return false;
+    return true;
   }
 }
 

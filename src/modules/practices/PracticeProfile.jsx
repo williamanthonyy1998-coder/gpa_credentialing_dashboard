@@ -68,9 +68,8 @@ export default function PracticeProfile() {
     setDetail(d);
     setOwners(d.owners || []);
     setPracticeId(d.id);
-    const related = (await api.get('/facilities', { params: { limit: 100, organizationId: d.organizationId } })).data
-      .filter(x => !x.practiceId || x.practiceId === d.id);
-    setFacilities(related);
+    const related = (await api.get('/facilities', { params: { limit: 100, practiceId: d.id } })).data;
+    setFacilities(Array.isArray(related) ? related : (related?.data || []));
   }
 
   useEffect(() => {
@@ -89,7 +88,7 @@ export default function PracticeProfile() {
     if (!detail && isNew) return 0;
     const d = detail || {};
     const addr = d.mailingAddress || d.primaryAddress || {};
-    const basic = d.name && d.organizationId;
+    const basic = Boolean(d.name);
     const address = addr.street && addr.city && addr.state && addr.zip;
     const own = owners.length > 0 && Math.abs(Number(d.ownershipTotal || owners.reduce((s, o) => s + Number(o.ownershipPercent || 0), 0)) - 100) < 0.5;
     const bank = d.bankName && d.bankAccountTitle;
@@ -103,7 +102,7 @@ export default function PracticeProfile() {
       let saved;
       if (practiceId) saved = (await api.patch(`/practices/${practiceId}`, body)).data;
       else {
-        if (!body.organizationId || !body.name) throw new Error('Organization and Practice Name are required.');
+        if (!body.name) throw new Error('Practice Name is required.');
         saved = (await api.post('/practices', body)).data;
         setPracticeId(saved.id);
         nav(`/practices/${saved.id}/profile?step=${stepKey}`, { replace: true });
@@ -123,9 +122,7 @@ export default function PracticeProfile() {
     try {
       let pid = practiceId;
       if (!pid) {
-        const orgs = (await api.get('/organizations', { params: { limit: 1 } })).data;
-        if (!orgs[0]) throw new Error('Create an organization first.');
-        const created = (await api.post('/practices', { organizationId: orgs[0].id, name: 'New Practice' })).data;
+        const created = (await api.post('/practices', { name: 'New Practice' })).data;
         pid = created.id;
         setPracticeId(pid);
         nav(`/practices/${pid}/profile?step=owners`, { replace: true });
@@ -167,12 +164,6 @@ export default function PracticeProfile() {
   const currentOwner = owners[ownerIndex] || null;
   const ownershipTotal = owners.reduce((s, o) => s + Number(o.ownershipPercent || 0), 0);
 
-  const orgsPromiseCache = React.useRef(null);
-  const [orgs, setOrgs] = useState([]);
-  useEffect(() => {
-    api.get('/organizations', { params: { limit: 100 } }).then(r => setOrgs(r.data)).catch(() => {});
-  }, []);
-
   return (
     <DirectoryProfileShell
       entityType="PRACTICE"
@@ -182,10 +173,7 @@ export default function PracticeProfile() {
       taxId={detail?.taxId}
       completion={completion}
       breadcrumb={[
-        { label: 'Directory', to: '/organizations' },
-        ...(detail?.organizationId
-          ? [{ label: detail?.organization?.legalName || detail?.organization?.dba || 'Organization', to: `/organizations/${detail.organizationId}/overview` }]
-          : []),
+        { label: 'Directory', to: '/practices' },
         { label: 'Practices', to: '/practices' },
         { label: detail?.name || 'Practice' },
         { label: STEPS[stepIndex]?.label || 'Basic Information' }
@@ -193,7 +181,7 @@ export default function PracticeProfile() {
       listKey="practices"
       backLabel="Back to Practices"
       backFallback="/practices"
-      backHints={{ organizationId: location.state?.organizationId }}
+      backHints={{ practiceId: practiceId || id }}
       dirty={dirty}
       practices={practices}
       selectedPracticeId={practiceId || ''}
@@ -205,8 +193,7 @@ export default function PracticeProfile() {
           state: {
             returnTo,
             listKey: 'practices',
-            practiceId: practiceId || id,
-            organizationId: detail?.organizationId
+            practiceId: practiceId || id
           }
         });
       }}
@@ -222,8 +209,7 @@ export default function PracticeProfile() {
           state: {
             returnTo,
             listKey: 'practices',
-            practiceId: pid,
-            organizationId: detail?.organizationId || location.state?.organizationId
+            practiceId: pid
           }
         });
       }}
@@ -259,8 +245,7 @@ export default function PracticeProfile() {
             state: {
               returnTo: `/practices/${practiceId || id}/profile?step=${stepKey}`,
               listKey: 'practices',
-              practiceId: practiceId || id,
-              organizationId: detail?.organizationId
+              practiceId: practiceId || id
             }
           })
         },
@@ -419,12 +404,9 @@ export default function PracticeProfile() {
           {(editModal === 'basic' || editModal === 'contact') && (
             <BasicForm
               detail={detail}
-              orgs={orgs}
               mode={editModal}
-              defaults={{ organizationId: location.state?.organizationId || '' }}
               onSave={async (form) => {
                 await saveSection({
-                  organizationId: form.organizationId || detail?.organizationId || location.state?.organizationId,
                   name: form.name,
                   legalName: form.legalName,
                   dba: form.dba,
@@ -504,9 +486,8 @@ function EditModal({ title, children, onClose, saving, className = '' }) {
   );
 }
 
-function BasicForm({ detail, orgs, mode, onSave, defaults = {} }) {
+function BasicForm({ detail, mode, onSave }) {
   const [form, setForm] = useState({
-    organizationId: detail?.organizationId || defaults.organizationId || '',
     name: detail?.name || '',
     legalName: detail?.legalName || '',
     dba: detail?.dba || '',
@@ -525,12 +506,6 @@ function BasicForm({ detail, orgs, mode, onSave, defaults = {} }) {
     <form className="form-grid" onSubmit={e => { e.preventDefault(); onSave(form); }}>
       {mode === 'basic' && (
         <>
-          <label>Organization
-            <select required value={form.organizationId} onChange={e => setForm({ ...form, organizationId: e.target.value })}>
-              <option value="">Select…</option>
-              {orgs.map(o => <option key={o.id} value={o.id}>{o.legalName}</option>)}
-            </select>
-          </label>
           <label>Practice Name<input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
           <label>Legal Business Name<input value={form.legalName} onChange={e => setForm({ ...form, legalName: e.target.value })} /></label>
           <label>DBA<input value={form.dba} onChange={e => setForm({ ...form, dba: e.target.value })} /></label>
