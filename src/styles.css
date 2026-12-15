@@ -13272,174 +13272,236 @@ form.record-modal.credential-edit-modal .form-grid > label.credential-flag > .cr
   white-space: normal !important;
 }
 
-/* Platform ADMIN header: match the production client selector proportions. */
-.shell-topbar.has-tenant-switcher .tenant-switcher {
-  flex: 0 0 210px;
-  width: 210px;
-  max-width: 210px;
-  margin-left: 0;
-}
-.shell-topbar.has-tenant-switcher .tenant-switcher select {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  height: 36px;
-  padding: 0 30px 0 12px;
-  border-radius: 9px;
-  font-weight: 600;
-}
-.shell-topbar.has-tenant-switcher .global-search-wrap {
-  flex: 1 1 280px;
-  max-width: 360px;
-  min-width: 180px;
-}
-.shell-topbar.has-tenant-switcher .tenant-switcher select:disabled {
-  opacity: .72;
-  cursor: not-allowed;
-}
-@media (max-width: 1100px) {
-  .shell-topbar.has-tenant-switcher .tenant-switcher {
-    flex-basis: 180px;
-    width: 180px;
+
+/* GPA eClinic Credential Center — consolidated desktop layout refinement.
+   Keep all three panels readable at 100% laptop zoom; keep row actions on one line. */
+@media (min-width: 1101px) {
+  .cred-layout {
+    display: grid !important;
+    grid-template-columns: minmax(160px, 180px) minmax(0, 1fr) minmax(170px, 190px) !important;
+    gap: 12px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    align-items: start !important;
   }
-  .shell-topbar.has-tenant-switcher .global-search-wrap {
-    max-width: 300px;
-    min-width: 140px;
+  .cred-layout > .cred-categories,
+  .cred-layout > .table-panel,
+  .cred-layout > .right-context {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    position: static !important;
+    grid-column: auto !important;
+  }
+  .cred-categories .panel-heading,
+  .right-context .panel-heading { padding: 14px 15px !important; }
+  .cred-cat-list { padding: 8px !important; gap: 3px !important; }
+  .cred-cat { padding: 9px 8px !important; gap: 8px !important; font-size: 10px !important; line-height: 1.3 !important; }
+  .right-context-body { padding: 14px !important; gap: 14px !important; }
+  .cred-layout > .table-panel { overflow: hidden !important; }
+  .cred-toolbar {
+    display: flex !important; align-items: center !important; flex-wrap: nowrap !important;
+    gap: 8px !important; padding: 12px !important; min-width: 0 !important;
+  }
+  .cred-filters { display: grid !important; grid-template-columns: minmax(115px, 1.15fr) minmax(105px, 1fr) minmax(105px, 1fr) !important; gap: 6px !important; flex: 1 1 auto !important; min-width: 0 !important; }
+  .cred-filters select, .cred-filters input { width: 100% !important; min-width: 0 !important; height: 36px !important; padding: 7px 8px !important; font-size: 10px !important; }
+  .cred-toolbar > .primary { flex: 0 0 auto !important; margin: 0 !important; min-height: 36px !important; padding: 8px 10px !important; white-space: nowrap !important; }
+  .cred-table-scroll { display: block !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; overflow-x: auto !important; overflow-y: visible !important; }
+  .cred-table-scroll > .cred-table {
+    width: 100% !important; min-width: 700px !important; max-width: none !important;
+    table-layout: fixed !important;
+  }
+  .cred-table-scroll > .cred-table thead th {
+    padding: 11px 7px !important; font-size: 9px !important;
+    white-space: nowrap !important; letter-spacing: 0 !important;
+  }
+  .cred-table-scroll > .cred-table thead th:nth-child(1) { width: 20% !important; }
+  .cred-table-scroll > .cred-table thead th:nth-child(2) { width: 11% !important; }
+  .cred-table-scroll > .cred-table thead th:nth-child(3) { width: 12% !important; }
+  .cred-table-scroll > .cred-table thead th:nth-child(4) { width: 11% !important; }
+  .cred-table-scroll > .cred-table thead th:nth-child(5) { width: 14% !important; }
+  .cred-table-scroll > .cred-table thead th:nth-child(6) { width: 9% !important; }
+  .cred-table-scroll > .cred-table thead th:nth-child(7),
+  .cred-table-scroll > .cred-table th.col-actions,
+  .cred-table-scroll > .cred-table td.col-actions {
+    width: 23% !important; min-width: 158px !important; max-width: 23% !important;
+    padding-left: 5px !important; padding-right: 5px !important;
+  }
+  .cred-table-scroll > .cred-table tbody td {
+    padding: 10px 7px !important; font-size: 10px !important;
+    vertical-align: middle !important; line-height: 1.35 !important;
+  }
+  .cred-table-scroll > .cred-table tbody td .cell-clip {
+    display: block !important; max-width: 100% !important;
+    overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important;
+  }
+  .cred-table-scroll > .cred-table tbody td:first-child .cell-strong {
+    font-size: 11px !important; line-height: 1.3 !important;
+  }
+  .cred-table-scroll > .cred-table tbody td:first-child .muted {
+    display: block !important; white-space: normal !important; overflow-wrap: anywhere !important;
+    font-size: 9px !important; line-height: 1.35 !important;
+  }
+  .cred-table-scroll > .cred-table td.col-actions > .row-actions {
+    display: flex !important; flex-flow: row nowrap !important; align-items: center !important;
+    justify-content: flex-start !important; gap: 4px !important; width: 100% !important;
+    min-width: 0 !important; padding: 0 !important; white-space: nowrap !important;
+  }
+  .cred-table-scroll > .cred-table td.col-actions .icon-btn,
+  .cred-table-scroll > .cred-table td.col-actions .more-actions > .icon-btn {
+    box-sizing: border-box !important; flex: 0 0 27px !important;
+    width: 27px !important; min-width: 27px !important; max-width: 27px !important;
+    height: 27px !important; min-height: 27px !important; max-height: 27px !important;
+    padding: 0 !important; display: inline-flex !important; align-items: center !important; justify-content: center !important;
+    border-radius: 6px !important;
+  }
+  .cred-table-scroll > .cred-table td.col-actions .icon-btn svg { width: 14px !important; height: 14px !important; }
+  .cred-table-scroll > .cred-table td.col-actions .more-actions {
+    position: relative !important; display: inline-flex !important; flex: 0 0 27px !important;
+    width: 27px !important; min-width: 27px !important; height: 27px !important;
   }
 }
 
-
-/* GPA eClinic laptop viewport fit — W-9 / IRS and other split credential dialogs.
-   The previous 520px minimum height on .ins-split could exceed the available
-   modal height at 100% browser zoom, pushing the Save/Cancel footer below view.
-   Keep the dialog within the viewport and let each pane scroll independently. */
-.record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) {
-  box-sizing: border-box !important;
-  width: min(940px, calc(100vw - 40px)) !important;
-  max-width: calc(100vw - 40px) !important;
-  /* A max-height alone does not give a flex column a definite height.
-     The split body therefore collapsed to 0px, leaving only header/footer visible. */
-  height: min(680px, calc(100dvh - 24px)) !important;
-  max-height: calc(100vh - 24px) !important;
-  max-height: calc(100dvh - 24px) !important;
-  min-height: min(420px, calc(100dvh - 24px)) !important;
-  display: flex !important;
-  flex-direction: column !important;
-  overflow: hidden !important;
-}
-.record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .modal-heading {
-  flex: 0 0 auto !important;
-}
-.record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .ins-split {
-  flex: 1 1 0 !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  height: auto !important;
-  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr) !important;
-  overflow: hidden !important;
-}
-.record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .ins-split > .ins-doc-pane,
-.record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .ins-split > .ins-form-pane {
-  box-sizing: border-box !important;
-  min-width: 0 !important;
-  min-height: 0 !important;
-  max-width: none !important;
-  overflow-x: hidden !important;
-  overflow-y: auto !important;
-  overscroll-behavior: contain !important;
-}
-.record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) .ins-form-pane > .form-grid {
-  flex: 0 0 auto !important;
-  min-height: 0 !important;
-  overflow: visible !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  align-content: start !important;
-  padding: 2px 0 14px !important;
-  gap: 11px 14px !important;
-}
-.record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) .ins-doc-pane {
-  padding: 16px 18px !important;
-}
-.record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) .ins-form-pane {
-  padding: 16px 20px !important;
-}
-.record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) .ins-dropzone {
-  box-sizing: border-box !important;
-  min-height: clamp(150px, 30dvh, 220px) !important;
-  max-height: 240px !important;
-  padding: 18px 14px !important;
-}
-.record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .modal-footer {
-  position: relative !important;
-  z-index: 2 !important;
-  flex: 0 0 auto !important;
-  min-height: 54px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: flex-end !important;
-  gap: 8px !important;
-  padding: 9px 16px !important;
-  border-top: 1px solid #294967 !important;
-  background: #102d49 !important;
-}
-.record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .modal-footer button {
-  flex: 0 0 auto !important;
-  min-height: 34px !important;
-}
-
-/* Short laptop viewports (including common 1366×768 screens at 100% zoom). */
-@media (max-height: 800px) and (min-width: 761px) {
-  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) {
-    height: min(680px, calc(100dvh - 20px)) !important;
-    max-height: calc(100dvh - 20px) !important;
-  }
-  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .modal-heading {
-    min-height: 58px !important;
-    padding: 9px 18px !important;
-  }
-  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .ins-split > .ins-doc-pane,
-  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .ins-split > .ins-form-pane {
-    padding-top: 12px !important;
-    padding-bottom: 12px !important;
-  }
-  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) .ins-dropzone {
-    min-height: clamp(140px, 27dvh, 190px) !important;
-    max-height: 200px !important;
-  }
-  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) .ins-form-pane > .form-grid {
-    row-gap: 9px !important;
-    padding-bottom: 10px !important;
-  }
-  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) .ins-form-pane .form-grid > label > input:not([type="checkbox"]),
-  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) .ins-form-pane .form-grid > label > select {
-    min-height: 36px !important;
-    height: 36px !important;
-  }
-  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) .ins-form-pane .form-grid > label > textarea {
-    min-height: 58px !important;
-  }
+@media (min-width: 761px) and (max-width: 1100px) {
+  .cred-layout { grid-template-columns: minmax(165px, 195px) minmax(0, 1fr) !important; gap: 12px !important; }
+  .cred-layout > .table-panel { grid-column: 2 !important; min-width: 0 !important; }
+  .cred-layout > .right-context { grid-column: 1 / -1 !important; position: static !important; }
+  .cred-table-scroll { overflow-x: auto !important; }
+  .cred-table { min-width: 760px !important; }
 }
 
 @media (max-width: 760px) {
-  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) {
-    width: calc(100vw - 20px) !important;
-    max-width: calc(100vw - 20px) !important;
-    max-height: calc(100dvh - 20px) !important;
+  .cred-layout { grid-template-columns: minmax(0, 1fr) !important; gap: 12px !important; }
+  .cred-layout > .cred-categories, .cred-layout > .table-panel, .cred-layout > .right-context { grid-column: 1 !important; min-width: 0 !important; position: static !important; }
+  .cred-table-scroll { overflow-x: auto !important; }
+  .cred-table-scroll > .cred-table { width: 760px !important; min-width: 760px !important; table-layout: fixed !important; }
+  .cred-toolbar { flex-wrap: wrap !important; }
+  .cred-filters { display: grid !important; grid-template-columns: 1fr 1fr !important; width: 100% !important; }
+  .cred-filters input { grid-column: 1 / -1 !important; }
+}
+
+/* GPA eClinic Credentials Center — final laptop-width layout.
+   At standard laptop widths the attention panel moves below the directory,
+   giving the table the full usable row width instead of clipping its right edge. */
+@media (min-width: 1101px) and (max-width: 1439px) {
+  .cred-layout {
+    display: grid !important;
+    grid-template-columns: minmax(165px, 185px) minmax(0, 1fr) !important;
+    gap: 12px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    align-items: start !important;
   }
-  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .ins-split {
-    grid-template-columns: minmax(0, 1fr) !important;
-    overflow-y: auto !important;
+  .cred-layout > .cred-categories {
+    grid-column: 1 !important;
+    grid-row: 1 / span 2 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    position: static !important;
   }
-  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .ins-split > .ins-doc-pane,
-  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) > .ins-split > .ins-form-pane {
+  .cred-layout > .table-panel {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
     overflow: visible !important;
   }
-  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) .ins-form-pane > .form-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  .cred-layout > .right-context {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    position: static !important;
+  }
+  .cred-table-scroll {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+  }
+  .cred-table-scroll > .cred-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+  }
+  .cred-table-scroll > .cred-table thead th:nth-child(1) { width: 20% !important; }
+  .cred-table-scroll > .cred-table thead th:nth-child(2) { width: 11% !important; }
+  .cred-table-scroll > .cred-table thead th:nth-child(3) { width: 12% !important; }
+  .cred-table-scroll > .cred-table thead th:nth-child(4) { width: 11% !important; }
+  .cred-table-scroll > .cred-table thead th:nth-child(5) { width: 13% !important; }
+  .cred-table-scroll > .cred-table thead th:nth-child(6) { width: 11% !important; }
+  .cred-table-scroll > .cred-table thead th:nth-child(7),
+  .cred-table-scroll > .cred-table th.col-actions,
+  .cred-table-scroll > .cred-table td.col-actions {
+    width: 22% !important;
+    min-width: 150px !important;
+    max-width: 22% !important;
+    box-sizing: border-box !important;
+    padding-left: 5px !important;
+    padding-right: 5px !important;
+  }
+  .cred-table-scroll > .cred-table tbody td {
+    min-width: 0 !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    vertical-align: middle !important;
+  }
+  .cred-table-scroll > .cred-table tbody td .cell-clip {
+    display: -webkit-box !important;
+    -webkit-box-orient: vertical !important;
+    -webkit-line-clamp: 2 !important;
+    white-space: normal !important;
+    overflow: hidden !important;
+    overflow-wrap: anywhere !important;
+    text-overflow: ellipsis !important;
+    line-height: 1.35 !important;
+  }
+  .cred-table-scroll > .cred-table td.col-actions > .row-actions {
+    display: flex !important;
+    flex-flow: row nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 4px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    white-space: nowrap !important;
+  }
+  .cred-table-scroll > .cred-table td.col-actions .icon-btn,
+  .cred-table-scroll > .cred-table td.col-actions .more-actions > .icon-btn {
+    flex: 0 0 26px !important;
+    width: 26px !important;
+    min-width: 26px !important;
+    max-width: 26px !important;
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 0 !important;
   }
 }
-@media (max-width: 480px) {
-  .record-modal.credential-edit-modal.insurance-modal:not(.agreement-contract-modal) .ins-form-pane > .form-grid {
-    grid-template-columns: minmax(0, 1fr) !important;
+
+/* Wide desktops retain the three-panel composition without allowing grid children
+   to impose an intrinsic width on the page. */
+@media (min-width: 1440px) {
+  .cred-layout {
+    grid-template-columns: minmax(180px, 210px) minmax(0, 1fr) minmax(180px, 210px) !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+  .cred-layout > .cred-categories,
+  .cred-layout > .table-panel,
+  .cred-layout > .right-context {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  .cred-table-scroll,
+  .cred-table-scroll > .cred-table {
+    min-width: 0 !important;
+    max-width: 100% !important;
   }
 }

@@ -13,7 +13,6 @@ import { DirectoryEntityNav } from './AppSidebar';
 import { useShell } from './ShellContext';
 
 const EMPTY_LIST = Object.freeze([]);
-const EMPTY_OBJECT = Object.freeze({});
 
 export default function DirectoryProfileShell({
   entityType = 'PRACTICE',
@@ -39,7 +38,7 @@ export default function DirectoryProfileShell({
   activeStepKey,
   onStepChange,
   rightMode = 'practice',
-  owners = EMPTY_LIST,
+  owners = [],
   onAddOwner,
   onSelectOwner,
   selectedOwnerId,
@@ -58,7 +57,7 @@ export default function DirectoryProfileShell({
   listKey,
   dirty,
   onConfirmLeave,
-  backHints = EMPTY_OBJECT
+  backHints = {}
 }) {
   const nav = useNavigate();
   const location = useLocation();

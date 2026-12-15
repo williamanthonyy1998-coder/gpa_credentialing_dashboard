@@ -32,8 +32,6 @@ function ShellChrome({ children }) {
   const [tenantEpoch, setTenantEpoch] = useState(0);
   const [platformClients, setPlatformClients] = useState([]);
   const [platformClientsLoaded, setPlatformClientsLoaded] = useState(false);
-  const [platformClientsLoading, setPlatformClientsLoading] = useState(false);
-  const [platformClientsError, setPlatformClientsError] = useState('');
 
   useEffect(() => {
     const fn = () => nav('/login');
@@ -72,8 +70,6 @@ function ShellChrome({ children }) {
 
     let cancelled = false;
     const refreshPlatformClients = async () => {
-      setPlatformClientsLoading(true);
-      setPlatformClientsError('');
       try {
         const r = await api.get('/clients', { params: { status: 'ACTIVE', pageSize: 100 } });
         if (cancelled) return;
@@ -85,7 +81,6 @@ function ShellChrome({ children }) {
         }));
         setPlatformClients(rows);
         setPlatformClientsLoaded(true);
-        setPlatformClientsError('');
 
         // A tenant that is no longer ACTIVE must not remain selected in the
         // platform admin's tenant context (X-Tenant-Id).
@@ -104,10 +99,7 @@ function ShellChrome({ children }) {
         if (!cancelled) {
           setPlatformClients([]);
           setPlatformClientsLoaded(false);
-          setPlatformClientsError('Unable to load client accounts. Check your session and platform permissions.');
         }
-      } finally {
-        if (!cancelled) setPlatformClientsLoading(false);
       }
     };
 
@@ -129,24 +121,6 @@ function ShellChrome({ children }) {
   }, [tenants, platformClients, platformClientsLoaded, user?.role]);
 
   const activeTenant = usableTenants.find(t => t.tenantId === tenantId) || usableTenants[0];
-
-  // Keep the platform client selector present for ADMIN users. If the live
-  // client list is temporarily unavailable, retain the login membership cache
-  // and the currently selected tenant as a display-only fallback; never invent
-  // additional selectable client accounts.
-  const tenantOptions = useMemo(() => {
-    const options = [...usableTenants];
-    if (tenantId && !options.some((t) => String(t.tenantId) === String(tenantId))) {
-      const cached = (tenants || []).find((t) => String(t.tenantId) === String(tenantId));
-      options.unshift(cached || {
-        tenantId,
-        usable: false,
-        tenant: { id: tenantId, name: `Current client · ${tenantId}` }
-      });
-    }
-    return options;
-  }, [usableTenants, tenantId, tenants]);
-  const showTenantSwitcher = user?.role === 'ADMIN' || tenantOptions.length > 1;
 
   async function handleLogout() {
     if (loggingOut) return;
@@ -192,33 +166,25 @@ function ShellChrome({ children }) {
 
       <div className="shell-main">
         {!hideTopbar && (
-          <header className={`topbar shell-topbar${showTenantSwitcher ? ' has-tenant-switcher' : ''}`}>
+          <header className="topbar shell-topbar">
             <button type="button" className="icon-button mobile-menu" onClick={() => setMobile(true)} aria-label="Open menu">
               <Menu size={20} />
             </button>
             <div className="crumb">
               GPA eClinic <span>/</span> <b style={{ textTransform: 'capitalize' }}>{crumbLabel}</b>
             </div>
-            {(showTenantSwitcher || tenantOptions.length > 0) && (
+            {usableTenants.length > 0 && (
               <label className="tenant-switcher" title="Active client account">
-                <span className="sr-only">Active client account</span>
-                {showTenantSwitcher ? (
-                  <select
-                    value={tenantId || ''}
-                    onChange={onTenantChange}
-                    aria-label="Select client account"
-                    disabled={platformClientsLoading || tenantOptions.length === 0}
-                    title={platformClientsError || activeTenant?.tenant?.name || (tenantId ? `Current client · ${tenantId}` : 'No active client accounts available')}
-                  >
-                    {!tenantId && <option value="">{platformClientsLoading ? 'Loading client accounts…' : platformClientsError ? 'Client accounts unavailable' : tenantOptions.length ? 'Select client…' : 'No client accounts'}</option>}
-                    {tenantOptions.map((t) => (
-                      <option key={t.tenantId} value={t.tenantId} disabled={t.usable === false && String(t.tenantId) !== String(tenantId)}>
-                        {t.tenant?.name || t.tenantId}
-                      </option>
+                <span className="sr-only">Active tenant</span>
+                {usableTenants.length === 1 ? (
+                  <span className="tenant-switcher-label" title={activeTenant?.tenant?.name || 'Tenant'}>{activeTenant?.tenant?.name || 'Tenant'}</span>
+                ) : (
+                  <select value={tenantId} onChange={onTenantChange} aria-label="Select tenant">
+                    {!tenantId && <option value="">Select tenant…</option>}
+                    {usableTenants.map(t => (
+                      <option key={t.tenantId} value={t.tenantId}>{t.tenant?.name || t.tenantId}</option>
                     ))}
                   </select>
-                ) : (
-                  <span className="tenant-switcher-label" title={activeTenant?.tenant?.name || 'Tenant'}>{activeTenant?.tenant?.name || 'Tenant'}</span>
                 )}
               </label>
             )}

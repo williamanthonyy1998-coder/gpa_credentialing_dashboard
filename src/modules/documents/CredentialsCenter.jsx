@@ -215,7 +215,7 @@ export default function CredentialsCenter() {
               <Plus size={15} /> Add new
             </button>
           </div>
-          <div className="table-scroll table-cards cred-table-scroll">
+          <div className="table-scroll cred-table-scroll">
             <table className="cred-table">
               <thead>
                 <tr>
