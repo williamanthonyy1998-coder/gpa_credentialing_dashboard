@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Settings, X, Sun, Moon, LogOut } from 'lucide-react';
+import { ChevronDown, LogOut, Menu, Moon, Settings, Sun, UserRound, X } from 'lucide-react';
 import AppSidebar from './AppSidebar';
 import NotificationBell from '../common/NotificationBell';
 import GlobalSearch from '../common/GlobalSearch';
@@ -14,6 +14,8 @@ import { getActiveTenantId, isPlatformAccessEnabled, setActiveTenantId, setPlatf
 function ShellChrome({ children }) {
   const [mobile, setMobile] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userMenuRef = useRef(null);
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem('gpa_credentialing_theme') || 'dark'; }
     catch { return 'dark'; }
@@ -46,6 +48,28 @@ function ShellChrome({ children }) {
     window.addEventListener('credentialing:tenant-changed', onTenant);
     return () => window.removeEventListener('credentialing:tenant-changed', onTenant);
   }, []);
+
+  useEffect(() => {
+    setUserMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!userMenuOpen) return undefined;
+    const onPointerDown = (e) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
+        setUserMenuOpen(false);
+      }
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setUserMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [userMenuOpen]);
 
   useEffect(() => {
     const nextUser = readStoredJson('credentialing_user', {});
@@ -182,12 +206,49 @@ function ShellChrome({ children }) {
                 <Settings size={17} />
               </button>
               <NotificationBell />
-              <div className="shell-user-chip">
-                <div className="top-avatar">{(user.name || 'U').slice(0, 1).toUpperCase()}</div>
-                <div className="shell-user-meta">
-                  <b title={user.name || 'Workspace User'}>{user.name || 'Workspace User'}</b>
-                  <small>{roleLabel(user.role)}</small>
-                </div>
+              <div className={`shell-user-menu${userMenuOpen ? ' is-open' : ''}`} ref={userMenuRef}>
+                <button
+                  type="button"
+                  className="shell-user-chip shell-user-chip-btn"
+                  onClick={() => setUserMenuOpen((open) => !open)}
+                  aria-haspopup="menu"
+                  aria-expanded={userMenuOpen}
+                  title={user.name || 'Workspace User'}
+                >
+                  <div className="top-avatar">{(user.name || 'U').slice(0, 1).toUpperCase()}</div>
+                  <div className="shell-user-meta">
+                    <b title={user.name || 'Workspace User'}>{user.name || 'Workspace User'}</b>
+                    <small>{roleLabel(user.role)}</small>
+                  </div>
+                  <ChevronDown size={14} className="shell-user-caret" aria-hidden="true" />
+                </button>
+                {userMenuOpen && (
+                  <div className="shell-user-dropdown" role="menu" aria-label="Account menu">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="shell-user-dropdown-item"
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        nav('/notification-preferences');
+                      }}
+                    >
+                      <UserRound size={15} aria-hidden="true" />
+                      <span>Profile</span>
+                    </button>
+                    <div className="shell-user-dropdown-divider" role="separator" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="shell-user-dropdown-item is-danger"
+                      onClick={handleLogout}
+                      disabled={loggingOut}
+                    >
+                      <LogOut size={15} aria-hidden="true" />
+                      <span>{loggingOut ? 'Logging out…' : 'Logout'}</span>
+                    </button>
+                  </div>
+                )}
               </div>
               <button
                 type="button"

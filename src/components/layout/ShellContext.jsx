@@ -4,20 +4,25 @@ const ShellContext = createContext(null);
 
 const SECONDARY_SIDEBAR_COLLAPSED_KEY = 'credentialing_secondary_sidebar_collapsed';
 
+/**
+ * Sidebar must load collapsed on every fresh page load / refresh.
+ * Expanded state is session-only (in React state); refresh always returns to compact icon rail.
+ */
 function readSecondarySidebarCollapsed() {
   try {
-    const stored = localStorage.getItem(SECONDARY_SIDEBAR_COLLAPSED_KEY);
-    // Default collapsed when unset so initial load and refresh stay compact.
-    if (stored === null) return true;
-    return stored === '1';
+    // Clear any legacy expanded preference so refresh cannot re-expand.
+    localStorage.setItem(SECONDARY_SIDEBAR_COLLAPSED_KEY, '1');
   } catch {
-    return true;
+    /* ignore quota / private mode */
   }
+  return true;
 }
 
 function persistSecondarySidebarCollapsed(collapsed) {
   try {
-    localStorage.setItem(SECONDARY_SIDEBAR_COLLAPSED_KEY, collapsed ? '1' : '0');
+    // Only persist the collapsed preference. Expanded is never restored across refresh.
+    if (collapsed) localStorage.setItem(SECONDARY_SIDEBAR_COLLAPSED_KEY, '1');
+    else localStorage.setItem(SECONDARY_SIDEBAR_COLLAPSED_KEY, '0');
   } catch {
     /* ignore quota / private mode */
   }

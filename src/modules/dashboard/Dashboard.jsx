@@ -70,6 +70,12 @@ function OccasionPanel({ title, icon: Icon, todayItems, upcomingItems, emptyToda
   );
 }
 
+function metricValue(loading, error, value) {
+  if (loading) return '—';
+  if (error && value == null) return '—';
+  return value ?? 0;
+}
+
 export default function Dashboard() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -93,6 +99,7 @@ export default function Dashboard() {
       setData((await api.get('/dashboard')).data);
     } catch (e) {
       setError(e.response?.data?.error || 'Unable to load dashboard.');
+      setData(null);
     } finally {
       setLoading(false);
     }
@@ -110,8 +117,9 @@ export default function Dashboard() {
   }, []);
 
   const m = data?.metrics || {};
-  const v = (n) => (loading ? '—' : (n ?? 0));
+  const v = (n) => metricValue(loading, error, n);
   const needsTenant = !tenantId && !isAdminGlobal;
+  const metricsUnavailable = Boolean(error) && !data;
 
   const birthdaysToday = data?.birthdaysToday
     || (Array.isArray(data?.birthdays) ? data.birthdays : []);
@@ -119,6 +127,49 @@ export default function Dashboard() {
   const anniversariesToday = data?.anniversariesToday
     || (Array.isArray(data?.anniversaries) ? data.anniversaries : []);
   const anniversariesUpcoming = data?.anniversariesUpcoming || [];
+
+  const workspaceCards = [
+    {
+      key: 'payers',
+      label: 'Payers',
+      value: v(m.payers),
+      icon: ShieldCheck,
+      to: '/payers',
+      tone: 'blue',
+      hint: 'payer directory',
+      show: true
+    },
+    {
+      key: 'employees',
+      label: 'Employees',
+      value: v(m.employees),
+      icon: Users,
+      to: '/employees',
+      tone: 'navy',
+      hint: 'active accounts',
+      show: true
+    },
+    {
+      key: 'onLeave',
+      label: 'On Leave Today',
+      value: v(m.onLeaveToday),
+      icon: UserMinus,
+      to: '/employees?tab=leave',
+      tone: 'warning',
+      hint: 'approved leave',
+      show: m.onLeaveToday != null || loading || metricsUnavailable
+    },
+    {
+      key: 'checkedIn',
+      label: 'Checked In Today',
+      value: v(m.checkedInToday),
+      icon: UserCheck,
+      to: '/employees?tab=attendance',
+      tone: 'blue',
+      hint: 'open attendance',
+      show: m.checkedInToday != null || loading || metricsUnavailable
+    }
+  ].filter((card) => card.show);
 
   return (
     <div className="page dash-page">
@@ -142,8 +193,8 @@ export default function Dashboard() {
               : 'Your practices, facilities, provider network, and enrollment work in one place.'}
           </p>
           <div className="dash-hero-links">
-            <NavLink to="/practices" className="ghost-link">Directory →</NavLink>
-            <NavLink to="/enrollments" className="ghost-link">Credentialing →</NavLink>
+            <NavLink to="/practices" className="ghost-link">Directory</NavLink>
+            <NavLink to="/enrollments" className="ghost-link">Credentialing</NavLink>
           </div>
           <div className="muted dash-hero-meta">{todayLabel()} · {user.name || 'Workspace user'}</div>
         </div>
@@ -151,8 +202,8 @@ export default function Dashboard() {
           <div className="dash-kicker light">CONTINUE YOUR WORK</div>
           <h2>Continue your work</h2>
           <p>Jump back into directory records or open enrollments that need follow-up.</p>
-          <NavLink to="/practices" className="primary">View Directory →</NavLink>
-          <NavLink to="/enrollments" className="dash-sublink">View Enrollments →</NavLink>
+          <NavLink to="/practices" className="primary">View Directory</NavLink>
+          <NavLink to="/enrollments" className="dash-sublink">View Enrollments</NavLink>
         </div>
       </section>
 
@@ -172,8 +223,9 @@ export default function Dashboard() {
             icon={Landmark}
             to="/practices"
             tone="navy"
-            active={loading ? undefined : m.activePractices}
-            inactive={loading ? undefined : m.inactivePractices}
+            active={loading || metricsUnavailable ? undefined : m.activePractices}
+            inactive={loading || metricsUnavailable ? undefined : m.inactivePractices}
+            hint={metricsUnavailable ? 'unavailable' : undefined}
           />
           <StatCard
             category
@@ -182,8 +234,9 @@ export default function Dashboard() {
             icon={MapPin}
             to="/facilities"
             tone="green"
-            active={loading ? undefined : m.activeFacilities}
-            inactive={loading ? undefined : m.inactiveFacilities}
+            active={loading || metricsUnavailable ? undefined : m.activeFacilities}
+            inactive={loading || metricsUnavailable ? undefined : m.inactiveFacilities}
+            hint={metricsUnavailable ? 'unavailable' : undefined}
           />
           <StatCard
             category
@@ -192,8 +245,9 @@ export default function Dashboard() {
             icon={Stethoscope}
             to="/providers"
             tone="blue"
-            active={loading ? undefined : m.activeProviders}
-            inactive={loading ? undefined : m.inactiveProviders}
+            active={loading || metricsUnavailable ? undefined : m.activeProviders}
+            inactive={loading || metricsUnavailable ? undefined : m.inactiveProviders}
+            hint={metricsUnavailable ? 'unavailable' : undefined}
           />
           <StatCard
             category
@@ -202,7 +256,7 @@ export default function Dashboard() {
             icon={UserCheck}
             to="/providers"
             tone="green"
-            hint="active practitioners"
+            hint={metricsUnavailable ? 'unavailable' : 'active practitioners'}
           />
         </div>
       )}
@@ -224,7 +278,7 @@ export default function Dashboard() {
             to="/enrollments"
             tone="navy"
             status="In progress"
-            hint="not finalized"
+            hint={metricsUnavailable ? 'unavailable' : 'not finalized'}
           />
           <StatCard
             category
@@ -234,17 +288,17 @@ export default function Dashboard() {
             to="/enrollments?overdue=1"
             tone="danger"
             status="Needs follow-up"
-            hint="past due"
+            hint={metricsUnavailable ? 'unavailable' : 'past due'}
           />
           <StatCard
             category
             label="Action Required"
             value={v(m.actionRequired)}
             icon={AlertTriangle}
-            to="/enrollments"
+            to="/enrollments?status=ADDITIONAL_INFORMATION_NEEDED"
             tone="warning"
             status="Attention"
-            hint="info needed"
+            hint={metricsUnavailable ? 'unavailable' : 'info needed'}
           />
           <StatCard
             category
@@ -254,7 +308,7 @@ export default function Dashboard() {
             to="/enrollments?status=APPROVED"
             tone="green"
             status="Finalized"
-            hint="approved today"
+            hint={metricsUnavailable ? 'unavailable' : 'approved today'}
           />
         </div>
       )}
@@ -264,49 +318,21 @@ export default function Dashboard() {
         supporting="Payers and people supporting your operations."
       />
       {loading && !data ? (
-        <MetricSkeletonRow count={4} />
+        <MetricSkeletonRow count={Math.max(workspaceCards.length, 2)} />
       ) : (
-        <div className="metric-grid dash-kpi dash-kpi-workspace">
-          <StatCard
-            category
-            label="Payers"
-            value={v(m.payers)}
-            icon={ShieldCheck}
-            to="/payers"
-            tone="blue"
-            hint="payer directory"
-          />
-          <StatCard
-            category
-            label="Employees"
-            value={v(m.employees)}
-            icon={Users}
-            to="/employees"
-            tone="navy"
-            hint="active accounts"
-          />
-          {(m.onLeaveToday != null || loading) && (
+        <div className={`metric-grid dash-kpi dash-kpi-workspace${workspaceCards.length < 4 ? ` cols-${workspaceCards.length}` : ''}`}>
+          {workspaceCards.map((card) => (
             <StatCard
+              key={card.key}
               category
-              label="On Leave Today"
-              value={v(m.onLeaveToday)}
-              icon={UserMinus}
-              to="/employees?tab=leave"
-              tone="warning"
-              hint="approved leave"
+              label={card.label}
+              value={card.value}
+              icon={card.icon}
+              to={card.to}
+              tone={card.tone}
+              hint={metricsUnavailable ? 'unavailable' : card.hint}
             />
-          )}
-          {(m.checkedInToday != null || loading) && (
-            <StatCard
-              category
-              label="Checked In Today"
-              value={v(m.checkedInToday)}
-              icon={UserCheck}
-              to="/employees?tab=attendance"
-              tone="blue"
-              hint="open attendance"
-            />
-          )}
+          ))}
         </div>
       )}
 
@@ -320,8 +346,8 @@ export default function Dashboard() {
           icon={Cake}
           todayItems={loading ? [] : birthdaysToday}
           upcomingItems={loading ? [] : birthdaysUpcoming}
-          emptyToday={loading ? 'Loading…' : 'No birthdays today'}
-          emptyUpcoming={loading ? 'Loading…' : 'No upcoming birthdays in the next 30 days'}
+          emptyToday={loading ? 'Loading…' : (error ? 'Birthdays unavailable' : 'No birthdays today')}
+          emptyUpcoming={loading ? 'Loading…' : (error ? 'Birthdays unavailable' : 'No upcoming birthdays in the next 30 days')}
           renderItem={(p) => (
             <li key={p.id} className="dash-occasion-item">
               <NavLink to={`/providers?q=${encodeURIComponent(p.name || '')}`} className="dash-occasion-link">
@@ -339,8 +365,8 @@ export default function Dashboard() {
           icon={Gift}
           todayItems={loading ? [] : anniversariesToday}
           upcomingItems={loading ? [] : anniversariesUpcoming}
-          emptyToday={loading ? 'Loading…' : 'No anniversaries today'}
-          emptyUpcoming={loading ? 'Loading…' : 'No upcoming anniversaries in the next 30 days'}
+          emptyToday={loading ? 'Loading…' : (error ? 'Anniversaries unavailable' : 'No anniversaries today')}
+          emptyUpcoming={loading ? 'Loading…' : (error ? 'Anniversaries unavailable' : 'No upcoming anniversaries in the next 30 days')}
           renderItem={(o) => (
             <li key={o.id} className="dash-occasion-item">
               <NavLink to="/practices" className="dash-occasion-link">
