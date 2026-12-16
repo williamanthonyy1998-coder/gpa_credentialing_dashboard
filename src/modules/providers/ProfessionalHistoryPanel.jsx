@@ -334,7 +334,7 @@ export default function ProfessionalHistoryPanel({
             const required = typeOrReq === true;
             if (type === 'checkbox') {
               return (
-                <label key={key} className="span-2">
+                <label key={key} className="professional-history-checkbox">
                   <input
                     type="checkbox"
                     checked={Boolean(form[key])}

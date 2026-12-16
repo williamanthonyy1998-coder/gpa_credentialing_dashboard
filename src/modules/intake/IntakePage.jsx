@@ -1,7 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowRightLeft, Eye, Inbox, Plus, RefreshCw, Send, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import {
+  AlertCircle, ArrowRight, ArrowRightLeft, CheckCircle2, ClipboardList,
+  Eye, FilePlus2, FileCheck2, Inbox, Plus, RefreshCw, RotateCw, Send, X
+} from 'lucide-react';
 import api from '../../api/client';
-import PageHeader from '../../components/common/PageHeader';
 import StatCard from '../../components/common/StatCard';
 import StatusBadge from '../../components/common/StatusBadge';
 import IconButton, { RowActions } from '../../components/common/IconButton';
@@ -16,7 +19,16 @@ const WIZARD_STEPS = [
   { key: 'review', title: 'Review' }
 ];
 
-const emptySummary = { total: 0, pending: 0, sent: 0, converted: 0 };
+const emptySummary = {
+  total: 0,
+  draft: 0,
+  sent: 0,
+  inProgress: 0,
+  completed: 0,
+  converted: 0,
+  needsReminder: 0,
+  pending: 0
+};
 
 const emptyDraft = {
   intakeType: 'PROVIDER',
@@ -40,7 +52,14 @@ const emptyDraft = {
   notes: ''
 };
 
+function metricValue(loading, value) {
+  return loading ? '—' : (value ?? 0);
+}
+
 export default function IntakePage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const statusFilter = searchParams.get('status') || '';
+  const reminderFilter = searchParams.get('reminder') === '1';
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState(emptySummary);
   const [loading, setLoading] = useState(true);
@@ -50,6 +69,13 @@ export default function IntakePage() {
   const [draft, setDraft] = useState(emptyDraft);
   const [saving, setSaving] = useState(false);
   const [actionBusy, setActionBusy] = useState('');
+
+  const filterLabel = useMemo(() => {
+    if (reminderFilter) return 'Needs reminder';
+    if (!statusFilter) return 'All requests';
+    if (statusFilter === 'COMPLETED') return 'Completed';
+    return statusFilter.replaceAll('_', ' ');
+  }, [reminderFilter, statusFilter]);
 
   async function loadSummary() {
     try {
@@ -63,7 +89,10 @@ export default function IntakePage() {
 
   async function loadList() {
     try {
-      const r = await api.get('/intake');
+      const params = {};
+      if (reminderFilter) params.reminder = 1;
+      else if (statusFilter) params.status = statusFilter;
+      const r = await api.get('/intake', { params });
       setRows(Array.isArray(r.data) ? r.data : (r.data?.data ?? []));
     } catch (e) {
       if (e.response?.status === 404) {
@@ -86,7 +115,16 @@ export default function IntakePage() {
     }
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [statusFilter, reminderFilter]);
+
+  function setListFilter({ status = null, reminder = null } = {}) {
+    const next = new URLSearchParams();
+    if (reminder) next.set('reminder', '1');
+    else if (status) next.set('status', status);
+    setSearchParams(next, { replace: true });
+    const panel = document.getElementById('intake-requests');
+    if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   function openCreate() {
     setStep(0);
@@ -187,36 +225,147 @@ export default function IntakePage() {
     }
   }
 
+  const v = (n) => metricValue(loading, n);
+
   return (
     <div className="page intake-page">
-      <PageHeader
-        eyebrow="OPERATIONS"
-        title="Intake"
-        description="Capture inbound credentialing requests and route them through review before conversion to directory records."
-        breadcrumbs={[
-          { label: 'Workspace', to: '/' },
-          { label: 'Intake' }
-        ]}
-        back={{ label: 'Back', fallbackHref: null, autoLabel: true, hideIfNoTarget: true }}
-        actions={(
-          <>
-            <button type="button" className="secondary" onClick={load}><RefreshCw size={15} /> Refresh</button>
-            <button type="button" className="primary" onClick={openCreate}><Plus size={17} /> Create request</button>
-          </>
-        )}
-      />
-      {error && <div className="error banner">{error}</div>}
+      {error && <div className="error banner" role="alert">{error}</div>}
 
-      <div className="metric-grid intake-kpi">
-        <StatCard label="Total requests" value={loading ? '—' : summary.total} icon={Inbox} tone="navy" />
-        <StatCard label="Pending review" value={loading ? '—' : (summary.pending ?? 0)} icon={Inbox} tone="warning" />
-        <StatCard label="Sent" value={loading ? '—' : (summary.sent ?? 0)} icon={Send} tone="blue" />
-        <StatCard label="Converted" value={loading ? '—' : (summary.converted ?? 0)} icon={Inbox} tone="green" />
+      <section className="intake-hero">
+        <div className="intake-hero-left">
+          <div className="intake-kicker">
+            <span className="intake-kicker-dot" aria-hidden="true" />
+            CLIENT ONBOARDING WORKSPACE
+          </div>
+          <h1>
+            Move every intake toward a <span>complete profile.</span>
+          </h1>
+          <p>
+            Send onboarding requests, track client progress, and bring completed practice and provider information into Directory.
+          </p>
+          <div className="intake-hero-badges" aria-label="Intake status snapshot">
+            <span className="intake-status-badge tone-sent">
+              <Send size={13} aria-hidden="true" />
+              {v(summary.sent)} sent
+            </span>
+            <span className="intake-status-badge tone-progress">
+              <RotateCw size={13} aria-hidden="true" />
+              {v(summary.inProgress)} in progress
+            </span>
+            <span className="intake-status-badge tone-done">
+              <CheckCircle2 size={13} aria-hidden="true" />
+              {v(summary.completed)} completed
+            </span>
+          </div>
+        </div>
+        <div className="intake-hero-right">
+          <div className="intake-kicker light">PRIMARY WORKSPACE</div>
+          <h2>Intake requests</h2>
+          <p>Review submissions, follow up with clients, and convert completed records into your live Directory.</p>
+          <button
+            type="button"
+            className="primary intake-hero-cta"
+            onClick={() => setListFilter({})}
+          >
+            View Intakes <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        </div>
+      </section>
+
+      <div className="intake-toolbar">
+        <div className="intake-toolbar-copy">
+          <h3>Intake statistics</h3>
+          <p>Live counts from client onboarding requests.</p>
+        </div>
+        <div className="intake-toolbar-actions">
+          <button type="button" className="secondary" onClick={load} disabled={loading}>
+            <RefreshCw size={15} aria-hidden="true" /> Refresh
+          </button>
+          <button type="button" className="primary" onClick={openCreate}>
+            <Plus size={17} aria-hidden="true" /> Create request
+          </button>
+        </div>
       </div>
 
-      <section className="panel table-panel intake-requests-panel">
+      <div className="metric-grid intake-kpi intake-kpi-row-4">
+        <StatCard
+          category
+          label="Total Intakes"
+          value={v(summary.total)}
+          icon={ClipboardList}
+          tone="navy"
+          hint="All client onboarding requests"
+          to="/intake"
+        />
+        <StatCard
+          category
+          label="Draft"
+          value={v(summary.draft)}
+          icon={FilePlus2}
+          tone="warning"
+          hint="Created but not sent"
+          to="/intake?status=DRAFT"
+        />
+        <StatCard
+          category
+          label="Sent"
+          value={v(summary.sent)}
+          icon={Send}
+          tone="blue"
+          hint="Waiting for a client to begin"
+          to="/intake?status=SENT"
+        />
+        <StatCard
+          category
+          label="In Progress"
+          value={v(summary.inProgress)}
+          icon={RotateCw}
+          tone="warning"
+          hint="Client onboarding has started"
+          to="/intake?status=IN_PROGRESS"
+        />
+      </div>
+
+      <div className="metric-grid intake-kpi intake-kpi-row-3">
+        <StatCard
+          category
+          label="Completed"
+          value={v(summary.completed)}
+          icon={CheckCircle2}
+          tone="green"
+          hint="Ready to convert"
+          to="/intake?status=COMPLETED"
+        />
+        <StatCard
+          category
+          label="Converted"
+          value={v(summary.converted)}
+          icon={FileCheck2}
+          tone="green"
+          hint="Records created in Directory"
+          to="/intake?status=CONVERTED"
+        />
+        <StatCard
+          category
+          label="Needs Reminder"
+          value={v(summary.needsReminder)}
+          icon={AlertCircle}
+          tone="danger"
+          hint="Sent or in-progress intakes to follow up"
+          to="/intake?reminder=1"
+        />
+      </div>
+
+      <section id="intake-requests" className="panel table-panel intake-requests-panel">
         <div className="table-toolbar">
-          <span className="record-count">{loading ? 'Loading…' : `${rows.length} requests`}</span>
+          <span className="record-count">
+            {loading ? 'Loading…' : `${rows.length} · ${filterLabel}`}
+          </span>
+          {(statusFilter || reminderFilter) && (
+            <button type="button" className="text-link" onClick={() => setListFilter({})}>
+              Clear filter
+            </button>
+          )}
         </div>
         <div className="table-scroll table-cards intake-requests-scroll">
           <table className="intake-requests-table">

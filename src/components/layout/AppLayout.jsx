@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Settings, X, Sun, Moon, LogOut } from 'lucide-react';
+import { ChevronDown, LogOut, Menu, Moon, Settings, Sun, UserRound, X } from 'lucide-react';
 import AppSidebar from './AppSidebar';
 import NotificationBell from '../common/NotificationBell';
 import GlobalSearch from '../common/GlobalSearch';
@@ -9,11 +9,13 @@ import { ShellProvider, useShell } from './ShellContext';
 import { NavigationHistoryProvider } from '../../navigation/NavigationHistoryContext';
 import { roleLabel } from '../../utils/format';
 import { readStoredJson, readStoredString } from '../../utils/storage';
-import api, { getActiveTenantId, isPlatformAccessEnabled, setActiveTenantId, setPlatformAccess, logoutSession } from '../../api/client';
-
+import { getActiveTenantId, isPlatformAccessEnabled, setActiveTenantId, setPlatformAccess, logoutSession } from '../../api/client';
+ 
 function ShellChrome({ children }) {
   const [mobile, setMobile] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userMenuRef = useRef(null);
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem('gpa_credentialing_theme') || 'dark'; }
     catch { return 'dark'; }
@@ -21,7 +23,7 @@ function ShellChrome({ children }) {
   const location = useLocation();
   const nav = useNavigate();
   const { hideTopbar, secondarySidebarCollapsed } = useShell();
-
+ 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     try { localStorage.setItem('gpa_credentialing_theme', theme); } catch { /* storage may be unavailable */ }
@@ -30,15 +32,13 @@ function ShellChrome({ children }) {
   const [tenants, setTenants] = useState(() => readStoredJson('credentialing_tenants', []));
   const [tenantId, setTenantId] = useState(() => readStoredString('credentialing_tenant_id'));
   const [tenantEpoch, setTenantEpoch] = useState(0);
-  const [platformClients, setPlatformClients] = useState([]);
-  const [platformClientsLoaded, setPlatformClientsLoaded] = useState(false);
-
+ 
   useEffect(() => {
     const fn = () => nav('/login');
     window.addEventListener('credentialing:logout', fn);
     return () => window.removeEventListener('credentialing:logout', fn);
   }, [nav]);
-
+ 
   useEffect(() => {
     const onTenant = () => {
       setTenantId(readStoredString('credentialing_tenant_id'));
@@ -48,80 +48,74 @@ function ShellChrome({ children }) {
     window.addEventListener('credentialing:tenant-changed', onTenant);
     return () => window.removeEventListener('credentialing:tenant-changed', onTenant);
   }, []);
-
+ 
+  useEffect(() => {
+    setUserMenuOpen(false);
+  }, [location.pathname]);
+ 
+  useEffect(() => {
+    if (!userMenuOpen) return undefined;
+    const onPointerDown = (e) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
+        setUserMenuOpen(false);
+      }
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setUserMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [userMenuOpen]);
+ 
   useEffect(() => {
     const nextUser = readStoredJson('credentialing_user', {});
     setUser(nextUser);
     setTenants(readStoredJson('credentialing_tenants', []));
-    setTenantId(readStoredString('credentialing_tenant_id'));
     setMobile(false);
     // Cover sessions created before platform-access was persisted on login.
-    if (nextUser?.role === 'ADMIN' && !isPlatformAccessEnabled()) {
-      setPlatformAccess(true);
-    }
-  }, [location.pathname]);
-
-  useEffect(() => {
-    if (user?.role !== 'ADMIN') {
-      setPlatformClients([]);
-      setPlatformClientsLoaded(false);
-      return undefined;
-    }
-
-    let cancelled = false;
-    const refreshPlatformClients = async () => {
-      try {
-        const r = await api.get('/clients', { params: { status: 'ACTIVE', pageSize: 100 } });
-        if (cancelled) return;
-        const rows = (r.data?.data || []).map((c) => ({
-          tenantId: c.id,
-          usable: true,
-          platform: true,
-          tenant: { id: c.id, name: c.name, slug: c.slug, status: c.status }
-        }));
-        setPlatformClients(rows);
-        setPlatformClientsLoaded(true);
-
-        // A tenant that is no longer ACTIVE must not remain selected in the
-        // platform admin's tenant context (X-Tenant-Id).
-        const current = getActiveTenantId();
-        if (current && !rows.some((row) => row.tenantId === current)) {
-          setActiveTenantId(null);
-          setTenantId('');
-          setTenantEpoch((value) => value + 1);
-        }
-        const nextCurrent = getActiveTenantId();
-        if (!nextCurrent && rows.length === 1) {
-          setActiveTenantId(rows[0].tenantId);
-          setTenantId(rows[0].tenantId);
-        }
-      } catch {
-        if (!cancelled) {
-          setPlatformClients([]);
-          setPlatformClientsLoaded(false);
-        }
+    if (nextUser?.role === 'ADMIN') {
+      if (!isPlatformAccessEnabled()) setPlatformAccess(true);
+      // ADMIN operates in authorized global scope — clear any stale client selection.
+      if (getActiveTenantId()) {
+        setActiveTenantId(null);
+        setTenantId('');
+        setTenantEpoch((value) => value + 1);
+      } else {
+        setTenantId('');
       }
-    };
-
-    refreshPlatformClients();
-    window.addEventListener('credentialing:clients-changed', refreshPlatformClients);
-    return () => {
-      cancelled = true;
-      window.removeEventListener('credentialing:clients-changed', refreshPlatformClients);
-    };
-  }, [user?.role]);
-
+      return;
+    }
+    setTenantId(readStoredString('credentialing_tenant_id'));
+  }, [location.pathname]);
+ 
   const usableTenants = useMemo(() => {
-    const memberships = (tenants || []).filter(t => t.usable);
-    if (user?.role !== 'ADMIN') return memberships;
-    // Once the platform client list is loaded, it is authoritative: do not
-    // re-add suspended/inactive clients through older membership metadata.
-    if (platformClientsLoaded) return platformClients;
-    return memberships;
-  }, [tenants, platformClients, platformClientsLoaded, user?.role]);
-
+    if (user?.role === 'ADMIN') return [];
+    return (tenants || []).filter(t => t.usable);
+  }, [tenants, user?.role]);
+ 
   const activeTenant = usableTenants.find(t => t.tenantId === tenantId) || usableTenants[0];
-
+ 
+  // Non-ADMIN multi-membership users still need the client switcher.
+  // Platform ADMIN no longer selects a client account for the main workspace.
+  const tenantOptions = useMemo(() => {
+    if (user?.role === 'ADMIN') return [];
+    const options = [...usableTenants];
+    if (tenantId && !options.some((t) => String(t.tenantId) === String(tenantId))) {
+      const cached = (tenants || []).find((t) => String(t.tenantId) === String(tenantId));
+      options.unshift(cached || {
+        tenantId,
+        usable: false,
+        tenant: { id: tenantId, name: `Current client · ${tenantId}` }
+      });
+    }
+    return options;
+  }, [usableTenants, tenantId, tenants, user?.role]);
+  const showTenantSwitcher = user?.role !== 'ADMIN' && tenantOptions.length > 1;
+ 
   async function handleLogout() {
     if (loggingOut) return;
     setLoggingOut(true);
@@ -132,7 +126,7 @@ function ShellChrome({ children }) {
       setLoggingOut(false);
     }
   }
-
+ 
   function onTenantChange(e) {
     const next = e.target.value;
     setActiveTenantId(next || null);
@@ -142,10 +136,10 @@ function ShellChrome({ children }) {
     const role = readStoredJson('credentialing_user', {})?.role;
     nav(role === 'CLIENT_USER' ? '/portal' : '/');
   }
-
+ 
   const crumbs = location.pathname.split('/').filter(Boolean);
   const crumbLabel = crumbs.length === 0 ? 'Dashboard' : crumbs[0].replace(/-/g, ' ');
-
+ 
   return (
     <div className={`app-shell unified-shell${secondarySidebarCollapsed ? ' secondary-sidebar-collapsed' : ''}`}>
       <div className={`shell-module-wrap${mobile ? ' show' : ''}`}>
@@ -163,28 +157,36 @@ function ShellChrome({ children }) {
           aria-hidden="true"
         />
       )}
-
+ 
       <div className="shell-main">
         {!hideTopbar && (
-          <header className="topbar shell-topbar">
+          <header className={`topbar shell-topbar${showTenantSwitcher ? ' has-tenant-switcher' : ''}`}>
             <button type="button" className="icon-button mobile-menu" onClick={() => setMobile(true)} aria-label="Open menu">
               <Menu size={20} />
             </button>
             <div className="crumb">
               GPA eClinic <span>/</span> <b style={{ textTransform: 'capitalize' }}>{crumbLabel}</b>
             </div>
-            {usableTenants.length > 0 && (
+            {(showTenantSwitcher || tenantOptions.length > 0) && (
               <label className="tenant-switcher" title="Active client account">
-                <span className="sr-only">Active tenant</span>
-                {usableTenants.length === 1 ? (
-                  <span className="tenant-switcher-label" title={activeTenant?.tenant?.name || 'Tenant'}>{activeTenant?.tenant?.name || 'Tenant'}</span>
-                ) : (
-                  <select value={tenantId} onChange={onTenantChange} aria-label="Select tenant">
-                    {!tenantId && <option value="">Select tenant…</option>}
-                    {usableTenants.map(t => (
-                      <option key={t.tenantId} value={t.tenantId}>{t.tenant?.name || t.tenantId}</option>
+                <span className="sr-only">Active client account</span>
+                {showTenantSwitcher ? (
+                  <select
+                    value={tenantId || ''}
+                    onChange={onTenantChange}
+                    aria-label="Select client account"
+                    disabled={tenantOptions.length === 0}
+                    title={activeTenant?.tenant?.name || (tenantId ? `Current client · ${tenantId}` : 'No active client accounts available')}
+                  >
+                    {!tenantId && <option value="">{tenantOptions.length ? 'Select client…' : 'No client accounts'}</option>}
+                    {tenantOptions.map((t) => (
+                      <option key={t.tenantId} value={t.tenantId} disabled={t.usable === false && String(t.tenantId) !== String(tenantId)}>
+                        {t.tenant?.name || t.tenantId}
+                      </option>
                     ))}
                   </select>
+                ) : (
+                  <span className="tenant-switcher-label" title={activeTenant?.tenant?.name || 'Tenant'}>{activeTenant?.tenant?.name || 'Tenant'}</span>
                 )}
               </label>
             )}
@@ -204,24 +206,50 @@ function ShellChrome({ children }) {
                 <Settings size={17} />
               </button>
               <NotificationBell />
-              <div className="shell-user-chip">
-                <div className="top-avatar">{(user.name || 'U').slice(0, 1).toUpperCase()}</div>
-                <div className="shell-user-meta">
-                  <b title={user.name || 'Workspace User'}>{user.name || 'Workspace User'}</b>
-                  <small>{roleLabel(user.role)}</small>
-                </div>
+              <div className={`shell-user-menu${userMenuOpen ? ' is-open' : ''}`} ref={userMenuRef}>
+                <button
+                  type="button"
+                  className="shell-user-chip shell-user-chip-btn"
+                  onClick={() => setUserMenuOpen((open) => !open)}
+                  aria-haspopup="menu"
+                  aria-expanded={userMenuOpen}
+                  title={user.name || 'Workspace User'}
+                >
+                  <div className="top-avatar">{(user.name || 'U').slice(0, 1).toUpperCase()}</div>
+                  <div className="shell-user-meta">
+                    <b title={user.name || 'Workspace User'}>{user.name || 'Workspace User'}</b>
+                    <small>{roleLabel(user.role)}</small>
+                  </div>
+                  <ChevronDown size={14} className="shell-user-caret" aria-hidden="true" />
+                </button>
+                {userMenuOpen && (
+                  <div className="shell-user-dropdown" role="menu" aria-label="Account menu">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="shell-user-dropdown-item"
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        nav('/notification-preferences');
+                      }}
+                    >
+                      <UserRound size={15} aria-hidden="true" />
+                      <span>Profile</span>
+                    </button>
+                    <div className="shell-user-dropdown-divider" role="separator" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="shell-user-dropdown-item is-danger"
+                      onClick={handleLogout}
+                      disabled={loggingOut}
+                    >
+                      <LogOut size={15} aria-hidden="true" />
+                      <span>{loggingOut ? 'Logging out…' : 'Logout'}</span>
+                    </button>
+                  </div>
+                )}
               </div>
-              <button
-                type="button"
-                className="shell-logout-btn"
-                onClick={handleLogout}
-                disabled={loggingOut}
-                title="Log out"
-                aria-label="Log out"
-              >
-                <LogOut size={16} aria-hidden="true" />
-                <span>{loggingOut ? 'Logging out…' : 'Logout'}</span>
-              </button>
             </div>
           </header>
         )}
@@ -238,7 +266,7 @@ function ShellChrome({ children }) {
     </div>
   );
 }
-
+ 
 export default function AppLayout({ children }) {
   return (
     <ShellProvider>

@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { AlertTriangle, CreditCard, FileText, Flag, MessageSquare, Pencil, Plus, RefreshCw, Search, UserCheck, X } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import {
+  AlertTriangle, CalendarDays, FileText, Flag, LayoutList, MessageSquare,
+  Pencil, Plus, RefreshCw, Search, UserCheck, X
+} from 'lucide-react';
 import api from '../../api/client';
 import { readStoredJson } from '../../utils/storage';
-import PageHeader from '../../components/common/PageHeader';
 import StatusBadge from '../../components/common/StatusBadge';
 import IconButton, { RowActions } from '../../components/common/IconButton';
 import CellText from '../../components/common/CellText';
@@ -28,7 +30,15 @@ const EDIT_ROLES = CREATE_ROLES;
 const PACKET_WAIVE_ROLES = new Set(['ADMIN', 'CREDENTIALING_MANAGER', 'APPROVER']);
 const PACKET_OVERRIDE_ROLES = new Set(['ADMIN', 'CREDENTIALING_MANAGER']);
 const FINAL_STATUSES = new Set(['DENIED', 'WITHDRAWN', 'TERMINATED', 'CLOSED']);
-const PAGE_SIZE = 25;
+const PAGE_SIZE_OPTIONS = [25, 50, 75, 100, 150, 200];
+const DEFAULT_PAGE_SIZE = 25;
+
+function assigneeInitials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
+  return `${parts[0].slice(0, 1)}${parts[parts.length - 1].slice(0, 1)}`.toUpperCase();
+}
 
 function dateInputValue(value) {
   if (!value) return '';
@@ -103,7 +113,7 @@ function parseListResponse(payload) {
     data: payload?.data ?? [],
     total: payload?.total ?? (payload?.data?.length ?? 0),
     page: payload?.page ?? 1,
-    pageSize: payload?.pageSize ?? PAGE_SIZE
+    pageSize: payload?.pageSize ?? DEFAULT_PAGE_SIZE
   };
 }
 
@@ -158,6 +168,8 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
   const followUpFrom = searchParams.get('followUpFrom') || '';
   const followUpTo = searchParams.get('followUpTo') || '';
   const page = Number(searchParams.get('page') || '1') || 1;
+  const pageSizeRaw = Number(searchParams.get('pageSize') || DEFAULT_PAGE_SIZE) || DEFAULT_PAGE_SIZE;
+  const pageSize = PAGE_SIZE_OPTIONS.includes(pageSizeRaw) ? pageSizeRaw : DEFAULT_PAGE_SIZE;
 
   const [summary, setSummary] = useState(null);
   const [rows, setRows] = useState([]);
@@ -246,7 +258,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
 
   const listParams = useMemo(() => ({
     page,
-    pageSize: PAGE_SIZE,
+    pageSize,
     q: q || undefined,
     status: statusFilter || undefined,
     payerId: payerId || undefined,
@@ -263,7 +275,7 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
     ...(mine ? { mine: 1 } : {}),
     ...(overdue ? { overdue: 1 } : {})
   }), [
-    page, q, statusFilter, payerId, planId, providerId, organizationId, practiceId,
+    page, pageSize, q, statusFilter, payerId, planId, providerId, organizationId, practiceId,
     facilityId, assignedTo, submittedFrom, submittedTo, followUpFrom, followUpTo, mine, overdue
   ]);
 
@@ -292,10 +304,11 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
 
   useEffect(() => {
     const editId = searchParams.get('edit');
-    const activityId = searchParams.get('activity');
+    // Support both ?activity= and legacy/automation ?id= deep-links into the activity drawer.
+    const activityId = searchParams.get('activity') || searchParams.get('id');
     if (activityId) {
       setActivityEnrollmentId(activityId);
-      patchParams({ activity: null });
+      patchParams({ activity: null, id: null });
     } else if (editId) {
       openDetail(editId);
       patchParams({ edit: null });
@@ -309,10 +322,12 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
     setEditForm(null);
     setCreateOpen(false);
     setActivityEnrollmentId(id);
+    patchParams({ activity: id, id: null, page: String(page || 1) });
   }
 
   function closeActivity() {
     setActivityEnrollmentId(null);
+    patchParams({ activity: null, id: null });
     load();
   }
 
@@ -670,188 +685,245 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
   const statusCounts = summary?.byStatus || summary?.counts || {};
   const overdueCount = summary?.overdueFollowUps ?? summary?.overdue ?? 0;
   const myCount = summary?.myCount ?? 0;
+  const totalCount = summary?.total ?? total;
 
   const allowedStatuses = detail?.allowedTransitions?.length
     ? detail.allowedTransitions
     : ENROLLMENT_STATUS_ORDER;
 
-  const colSpan = canBulkAssign ? 9 : 8;
+  const colSpan = 9;
   const hasAdvancedFilters = Boolean(
-    planId || practiceId || organizationId || assignedTo || submittedFrom || submittedTo || followUpFrom || followUpTo
+    planId || practiceId || organizationId || submittedFrom || submittedTo || followUpTo || overdue
   );
+  const hasActiveFilters = Boolean(
+    q || statusFilter || payerId || facilityId || providerId || assignedTo || followUpFrom
+    || planId || practiceId || organizationId || submittedFrom || submittedTo || followUpTo || mine || overdue
+  );
+  const rangeFrom = total === 0 ? 0 : ((page - 1) * pageSize) + 1;
+  const rangeTo = Math.min(page * pageSize, total);
+
+  function clearFilters() {
+    setLocalQ('');
+    patchParams({
+      q: null, status: null, payerId: null, planId: null, providerId: null,
+      organizationId: scopedOrganizationId || null, practiceId: null, facilityId: null,
+      assignedTo: null, submittedFrom: null, submittedTo: null, followUpFrom: null, followUpTo: null,
+      mine: null, overdue: null, page: '1'
+    });
+  }
 
   return (
     <div className={`page enr-page${organizationId ? ' org-record-page' : ''}`}>
-      <PageHeader
-        eyebrow="PAYER ENROLLMENT"
-        title="Credentialing Enrollments"
-        description="Track payer enrollment applications, follow-ups, and assignments across your directory."
-        breadcrumbs={[
-          { label: 'Workspace', to: '/' },
-          { label: 'Enrollments' }
-        ]}
-        back={{ label: 'Back', fallbackHref: null, autoLabel: true, hideIfNoTarget: true, listKey: 'enrollments' }}
-        embedded={Boolean(organizationId)}
-        actions={(
-          <>
-            {canCreate && (
-              <button type="button" className="primary" onClick={openCreate}>
-                <Plus size={15} /> Add Enrollment
-              </button>
-            )}
-            <button type="button" className="secondary" onClick={load}>
-              <RefreshCw size={15} /> Refresh
+      <header className="enr-page-head">
+        <div className="enr-page-head-main">
+          <nav className="enr-breadcrumb" aria-label="Breadcrumb">
+            <Link to="/">Dashboard</Link>
+            <span aria-hidden="true">›</span>
+            <span>Enrollments</span>
+          </nav>
+          <h1>Credentialing enrollments</h1>
+          <p>Search enrollments, narrow the worklist, and open a record to continue its workflow.</p>
+        </div>
+        <div className="enr-page-head-actions">
+          <button
+            type="button"
+            className={`secondary enr-mine-btn${view === 'mine' ? ' is-active' : ''}`}
+            onClick={() => setView(view === 'mine' ? 'all' : 'mine')}
+            aria-pressed={view === 'mine'}
+            title={myCount ? `${myCount} assigned to you` : 'Show enrollments assigned to me'}
+          >
+            <FileText size={15} aria-hidden="true" />
+            My Enrollments
+          </button>
+          {canCreate && (
+            <button type="button" className="primary" onClick={openCreate}>
+              <Plus size={15} aria-hidden="true" /> Create New
             </button>
-          </>
-        )}
-      />
+          )}
+          <div className="enr-total-badge" title="Total enrollments matching current scope">
+            <span>Total enrollments</span>
+            <strong>{loading && !summary ? '—' : (totalCount ?? 0).toLocaleString()}</strong>
+          </div>
+        </div>
+      </header>
 
-      {error && <div className="error banner">{error}</div>}
+      {error && <div className="error banner" role="alert">{error}</div>}
 
-      <div className="tab-row enr-view-tabs" role="tablist" aria-label="Enrollment views">
-        <button
-          type="button"
-          className={`tab-btn ${view === 'all' ? 'active' : ''}`}
-          onClick={() => setView('all')}
-        >
-          All Enrollments
-        </button>
-        <button
-          type="button"
-          className={`tab-btn ${view === 'mine' ? 'active' : ''}`}
-          onClick={() => setView('mine')}
-        >
-          My Enrollments {myCount ? `(${myCount})` : ''}
-        </button>
-        <button
-          type="button"
-          className={`tab-btn ${view === 'overdue' ? 'active' : ''}`}
-          onClick={() => setView('overdue')}
-        >
-          Overdue follow-ups {overdueCount ? `(${overdueCount})` : ''}
-        </button>
-      </div>
-
-      <div className="metric-grid enr-summary-grid">
+      <div className="enr-status-pills" role="toolbar" aria-label="Filter by enrollment status">
         {ENROLLMENT_STATUS_ORDER.map(status => {
           const tone = enrollmentStatusTone[status] || 'neutral';
+          const count = statusCounts[status] ?? 0;
+          const active = statusFilter === status;
           return (
             <button
               key={status}
               type="button"
-              className={`metric-card enr-stat-card tone-${tone} ${statusFilter === status ? 'active' : ''}`}
+              className={`enr-status-pill tone-${tone}${active ? ' is-active' : ''}`}
               onClick={() => toggleStatusCard(status)}
-              title={`Filter by ${labelForEnrollmentStatus(status)}`}
+              title={`${labelForEnrollmentStatus(status)}: ${count}`}
+              aria-label={`${labelForEnrollmentStatus(status)}: ${count}${active ? ' (active filter)' : ''}`}
+              aria-pressed={active}
             >
-              <div className={`metric-icon tone-${tone === 'success' ? 'green' : tone === 'danger' ? 'danger' : tone === 'warning' ? 'warning' : tone === 'info' ? 'blue' : 'navy'}`}>
-                <CreditCard size={17} />
-              </div>
-              <span>{labelForEnrollmentStatus(status)}</span>
-              <strong>{loading && !summary ? '—' : (statusCounts[status] ?? 0)}</strong>
-              <small>{statusFilter === status ? 'Clear filter' : 'Click to filter'}</small>
+              <span className="enr-status-dot" aria-hidden="true" />
+              <span className="enr-status-count">{loading && !summary ? '—' : count}</span>
             </button>
           );
         })}
+        {view === 'overdue' && (
+          <button
+            type="button"
+            className="enr-status-pill tone-danger is-active"
+            onClick={() => setView('all')}
+            title={`Overdue follow-ups: ${overdueCount}`}
+            aria-label={`Overdue follow-ups: ${overdueCount}`}
+            aria-pressed
+          >
+            <span className="enr-status-dot" aria-hidden="true" />
+            <span className="enr-status-count">{overdueCount}</span>
+          </button>
+        )}
       </div>
 
-      <section className="panel table-panel">
-        <div className="table-toolbar cred-toolbar enr-filter-toolbar">
-          <div className="cred-filters enr-filters">
-            <div className="search-box">
-              <Search size={16} />
+      <section className="panel table-panel enr-worklist-panel">
+        <div className="enr-filter-bar">
+          <div className="enr-filter-bar-left">
+            <span className="enr-view-toggle" title="Table view" aria-hidden="true">
+              <LayoutList size={16} />
+            </span>
+            <div className="search-box enr-search">
+              <Search size={16} aria-hidden="true" />
               <input
-                placeholder="Search subject, payer, facility, or reference"
+                placeholder="Search payer, facility or provider..."
                 value={localQ}
                 onChange={e => setLocalQ(e.target.value)}
-                aria-label="Search enrollments"
+                aria-label="Search payer, facility or provider"
               />
             </div>
-            <select value={payerId} onChange={e => patchParams({ payerId: e.target.value || null, planId: null, page: '1' })} aria-label="Payer">
+          </div>
+          <div className="enr-filter-bar-right">
+            <label className="enr-filter-control enr-date-control" title="Next follow-up from date">
+              <CalendarDays size={14} aria-hidden="true" />
+              <span className="sr-only">Dates</span>
+              <input
+                type="date"
+                value={followUpFrom}
+                onChange={e => patchParams({ followUpFrom: e.target.value || null, page: '1' })}
+                aria-label="Follow-up from date"
+              />
+            </label>
+            <select
+              className="enr-filter-control"
+              value={payerId}
+              onChange={e => patchParams({ payerId: e.target.value || null, planId: null, page: '1' })}
+              aria-label="All payers"
+            >
               <option value="">All payers</option>
               {refs.payers.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
             <select
+              className="enr-filter-control"
               value={facilityId}
               onChange={e => patchParams({ facilityId: e.target.value || null, providerId: null, page: '1' })}
-              aria-label="Facility"
+              aria-label="All facilities"
             >
               <option value="">All facilities</option>
               {filterFacilities.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
             </select>
-            <select value={providerId} onChange={e => patchParams({ providerId: e.target.value || null, page: '1' })} aria-label="Provider">
+            <select
+              className="enr-filter-control"
+              value={providerId}
+              onChange={e => patchParams({ providerId: e.target.value || null, page: '1' })}
+              aria-label="All providers"
+            >
               <option value="">All providers</option>
               {(facilityId ? filterProviders : refs.providers).map(p => (
                 <option key={p.id} value={p.id}>{personLabel(p)}</option>
               ))}
             </select>
-            <select value={statusFilter} onChange={e => patchParams({ status: e.target.value || null, page: '1' })} aria-label="Status">
-              <option value="">Any status</option>
-              {ENROLLMENT_STATUS_ORDER.map(s => (
-                <option key={s} value={s}>{labelForEnrollmentStatus(s)}</option>
+            <select
+              className="enr-filter-control"
+              value={assignedTo}
+              onChange={e => patchParams({ assignedTo: e.target.value || null, page: '1' })}
+              aria-label="All assignees"
+            >
+              <option value="">All assignees</option>
+              {refs.employees.map(emp => (
+                <option key={emp.id} value={emp.email || emp.id}>{emp.name}</option>
               ))}
             </select>
+            <button type="button" className="icon-button" onClick={load} title="Refresh" aria-label="Refresh">
+              <RefreshCw size={16} />
+            </button>
             <button
               type="button"
-              className="enr-advanced-toggle"
+              className={`icon-button${view === 'overdue' ? ' is-active' : ''}`}
+              onClick={() => setView(view === 'overdue' ? 'all' : 'overdue')}
+              title="Overdue follow-ups"
+              aria-label="Overdue follow-ups"
+              aria-pressed={view === 'overdue'}
+            >
+              <AlertTriangle size={16} />
+            </button>
+            <button
+              type="button"
+              className={`icon-button${showAdvancedFilters || hasAdvancedFilters ? ' is-active' : ''}`}
               onClick={() => setShowAdvancedFilters(v => !v)}
+              title="More filters"
+              aria-label="More filters"
               aria-expanded={showAdvancedFilters || hasAdvancedFilters}
             >
-              {(showAdvancedFilters || hasAdvancedFilters) ? 'Hide advanced filters' : 'Advanced filters'}
+              <Flag size={16} />
             </button>
-            {(showAdvancedFilters || hasAdvancedFilters) && (
-              <div className="enr-filters-advanced">
-                <select value={planId} onChange={e => patchParams({ planId: e.target.value || null, page: '1' })} aria-label="Plan">
-                  <option value="">All plans</option>
-                  {filteredPlans.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </select>
-                <select
-                  value={practiceId}
-                  onChange={e => patchParams({
-                    practiceId: e.target.value || null,
-                    facilityId: null,
-                    providerId: null,
-                    page: '1'
-                  })}
-                  aria-label="Practice"
-                >
-                  <option value="">All practices</option>
-                  {refs.practices.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </select>
-                <select
-                  value={organizationId}
-                  disabled={Boolean(scopedOrganizationId)}
-                  onChange={e => patchParams({ organizationId: e.target.value || null, page: '1' })}
-                  aria-label="Organization"
-                >
-                  <option value="">All organizations</option>
-                  {refs.organizations.map(o => <option key={o.id} value={o.id}>{o.legalName}</option>)}
-                </select>
-                <select value={assignedTo} onChange={e => patchParams({ assignedTo: e.target.value || null, page: '1' })} aria-label="Assignee">
-                  <option value="">Any assignee</option>
-                  {refs.employees.map(emp => (
-                    <option key={emp.id} value={emp.email || emp.id}>{emp.name}</option>
-                  ))}
-                </select>
-                <label>
-                  Submitted from
-                  <input type="date" value={submittedFrom} onChange={e => patchParams({ submittedFrom: e.target.value || null, page: '1' })} />
-                </label>
-                <label>
-                  Submitted to
-                  <input type="date" value={submittedTo} onChange={e => patchParams({ submittedTo: e.target.value || null, page: '1' })} />
-                </label>
-                <label>
-                  Follow-up from
-                  <input type="date" value={followUpFrom} onChange={e => patchParams({ followUpFrom: e.target.value || null, page: '1' })} />
-                </label>
-                <label>
-                  Follow-up to
-                  <input type="date" value={followUpTo} onChange={e => patchParams({ followUpTo: e.target.value || null, page: '1' })} />
-                </label>
-              </div>
+            {hasActiveFilters && (
+              <button type="button" className="text-link enr-clear-filters" onClick={clearFilters}>
+                Clear filters
+              </button>
             )}
           </div>
         </div>
+
+        {(showAdvancedFilters || hasAdvancedFilters) && (
+          <div className="enr-filters-advanced">
+            <select value={planId} onChange={e => patchParams({ planId: e.target.value || null, page: '1' })} aria-label="Plan">
+              <option value="">All plans</option>
+              {filteredPlans.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+            <select
+              value={practiceId}
+              onChange={e => patchParams({
+                practiceId: e.target.value || null,
+                facilityId: null,
+                providerId: null,
+                page: '1'
+              })}
+              aria-label="Practice"
+            >
+              <option value="">All practices</option>
+              {refs.practices.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+            <select
+              value={organizationId}
+              disabled={Boolean(scopedOrganizationId)}
+              onChange={e => patchParams({ organizationId: e.target.value || null, page: '1' })}
+              aria-label="Organization"
+            >
+              <option value="">All organizations</option>
+              {refs.organizations.map(o => <option key={o.id} value={o.id}>{o.legalName}</option>)}
+            </select>
+            <label>
+              Submitted from
+              <input type="date" value={submittedFrom} onChange={e => patchParams({ submittedFrom: e.target.value || null, page: '1' })} />
+            </label>
+            <label>
+              Submitted to
+              <input type="date" value={submittedTo} onChange={e => patchParams({ submittedTo: e.target.value || null, page: '1' })} />
+            </label>
+            <label>
+              Follow-up to
+              <input type="date" value={followUpTo} onChange={e => patchParams({ followUpTo: e.target.value || null, page: '1' })} />
+            </label>
+          </div>
+        )}
 
         {canBulkAssign && selected.size > 0 && (
           <div className="enr-bulk-bar">
@@ -870,26 +942,25 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
           </div>
         )}
 
-        <div className="table-scroll table-cards">
-          <table className="enr-table">
+        <div className="table-scroll table-cards enr-table-scroll">
+          <table className="enr-table enr-table-premium">
             <thead>
               <tr>
-                {canBulkAssign && (
-                  <th className="enr-check-col col-check">
-                    <input
-                      type="checkbox"
-                      aria-label="Select all"
-                      checked={rows.length > 0 && selected.size === rows.length}
-                      onChange={e => toggleAll(e.target.checked)}
-                    />
-                  </th>
-                )}
+                <th className="enr-check-col col-check">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all"
+                    checked={rows.length > 0 && selected.size === rows.length}
+                    onChange={e => toggleAll(e.target.checked)}
+                    disabled={!canBulkAssign}
+                  />
+                </th>
                 <th className="col-payer">Payer</th>
-                <th className="col-facility">Facility</th>
-                <th className="col-provider">Provider</th>
-                <th className="col-status">Status</th>
-                <th className="col-followups">Follow-ups</th>
-                <th className="col-days">Days</th>
+                <th className="col-facility">Facilities</th>
+                <th className="col-provider">Providers</th>
+                <th className="col-last-fu">Last Followup</th>
+                <th className="col-next-fu">Next Followup</th>
+                <th className="col-days">Days Consumed</th>
                 <th className="col-assignee">Assignee</th>
                 <th className="action-head col-actions">Actions</th>
               </tr>
@@ -915,67 +986,71 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
                 const days = daysConsumed(row);
                 const lastFu = fmt(row.lastFollowUpAt);
                 const nextFu = fmt(row.nextFollowUpAt);
+                const tone = enrollmentStatusTone[row.status] || 'neutral';
                 return (
                 <tr
                   key={row.id}
-                  className={`enr-row-clickable ${row.highlighted ? 'enr-row-highlighted' : ''}`}
+                  className={`enr-row-clickable enr-row-tone-${tone}${row.highlighted ? ' enr-row-highlighted' : ''}`}
                   onClick={e => {
                     if (e.target.closest('input, button, a, label')) return;
                     openActivity(row.id);
                   }}
                 >
-                  {canBulkAssign && (
-                    <td className="col-check" onClick={e => e.stopPropagation()}>
-                      <input
-                        type="checkbox"
-                        checked={selected.has(row.id)}
-                        onChange={() => toggleRow(row.id)}
-                        aria-label={`Select ${row.applicationNo || row.id}`}
-                      />
-                    </td>
-                  )}
+                  <td className="col-check" onClick={e => e.stopPropagation()}>
+                    <input
+                      type="checkbox"
+                      checked={selected.has(row.id)}
+                      onChange={() => toggleRow(row.id)}
+                      disabled={!canBulkAssign}
+                      aria-label={`Select ${row.applicationNo || row.id}`}
+                    />
+                  </td>
                   <td className="col-payer" data-label="Payer">
                     <button type="button" className="enr-cell-link" onClick={() => openActivity(row.id)}>
-                      <CellText strong title={payer}>{payer}</CellText>
+                      <CellText strong title={`${payer} · ${labelForEnrollmentStatus(row.status)}`}>{payer}</CellText>
                       {row.unreadActivityCount > 0 && (
                         <span className="enr-unread-dot" title={`${row.unreadActivityCount} unread`}>{row.unreadActivityCount}</span>
                       )}
                     </button>
                   </td>
-                  <td className="col-facility" data-label="Facility">
+                  <td className="col-facility" data-label="Facilities">
                     <button type="button" className="enr-cell-link" onClick={() => openActivity(row.id)}>
                       <CellText title={facility}>{facility}</CellText>
                     </button>
                   </td>
-                  <td className="col-provider" data-label="Provider">
+                  <td className="col-provider" data-label="Providers">
                     <button type="button" className="enr-cell-link" onClick={() => openActivity(row.id)}>
                       <CellText title={provider}>{provider}</CellText>
                     </button>
                   </td>
-                  <td className="col-status" data-label="Status">
-                    <button type="button" className="enr-cell-link" onClick={() => openActivity(row.id)} aria-label={`Status ${labelForEnrollmentStatus(row.status)}`}>
-                      <StatusBadge value={row.status} />
-                    </button>
-                  </td>
-                  <td className="col-followups" data-label="Follow-ups">
-                    <button
-                      type="button"
-                      className="enr-cell-link enr-followups"
-                      onClick={() => openActivity(row.id)}
-                      title={`Last ${lastFu} · Next ${nextFu}`}
-                    >
-                      <span className="enr-fu-line"><span className="enr-fu-k">Last</span><span className="enr-fu-v">{lastFu}</span></span>
-                      <span className="enr-fu-line"><span className="enr-fu-k">Next</span><span className="enr-fu-v">{nextFu}</span></span>
-                    </button>
-                  </td>
-                  <td className="col-days" data-label="Days">
+                  <td className="col-last-fu" data-label="Last Followup">
                     <button type="button" className="enr-cell-link" onClick={() => openActivity(row.id)}>
-                      <CellText title={String(days)}>{days}</CellText>
+                      <span className="enr-date-plain">{lastFu}</span>
+                    </button>
+                  </td>
+                  <td className="col-next-fu" data-label="Next Followup">
+                    <button type="button" className="enr-cell-link" onClick={() => openActivity(row.id)}>
+                      {row.nextFollowUpAt
+                        ? <span className="enr-next-badge">{nextFu}</span>
+                        : <span className="enr-date-plain">—</span>}
+                    </button>
+                  </td>
+                  <td className="col-days" data-label="Days Consumed">
+                    <button type="button" className="enr-cell-link" onClick={() => openActivity(row.id)}>
+                      {days === '—'
+                        ? <span className="enr-date-plain">—</span>
+                        : <span className="enr-days-badge">{days} days</span>}
                     </button>
                   </td>
                   <td className="col-assignee" data-label="Assignee">
-                    <button type="button" className="enr-cell-link" onClick={() => openActivity(row.id)}>
-                      <CellText title={assignee}>{assignee}</CellText>
+                    <button
+                      type="button"
+                      className="enr-cell-link enr-assignee-chip"
+                      onClick={() => openActivity(row.id)}
+                      title={assignee}
+                    >
+                      <span className="enr-assignee-avatar" aria-hidden="true">{assigneeInitials(assignee)}</span>
+                      <span className="enr-assignee-name">{assignee}</span>
                     </button>
                   </td>
                   <td className="col-actions" data-label="Actions" onClick={e => e.stopPropagation()}>
@@ -1011,9 +1086,32 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
             </tbody>
           </table>
         </div>
-        <div className="enr-pager">
-          <span className="record-count">{total} total · page {page}</span>
-          <Pager page={page} total={total} pageSize={PAGE_SIZE} onPage={p => patchParams({ page: String(p) })} />
+        <div className="enr-pager enr-pager-premium">
+          <span className="enr-pager-range">
+            Showing {rangeFrom} to {rangeTo} of {total.toLocaleString()} entries
+          </span>
+          <Pager
+            page={page}
+            total={total}
+            pageSize={pageSize}
+            onPage={p => patchParams({ page: String(p) })}
+          />
+          <div className="enr-page-size">
+            <span>Show</span>
+            <div className="enr-page-size-options" role="group" aria-label="Records per page">
+              {PAGE_SIZE_OPTIONS.map(size => (
+                <button
+                  key={size}
+                  type="button"
+                  className={`enr-page-size-btn${pageSize === size ? ' is-active' : ''}`}
+                  onClick={() => patchParams({ pageSize: String(size), page: '1' })}
+                  aria-pressed={pageSize === size}
+                >
+                  {size}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -1443,12 +1541,70 @@ export default function EnrollmentsPage({ organizationId: scopedOrganizationId }
   );
 }
 
+function buildPageItems(page, maxPage) {
+  if (maxPage <= 7) {
+    return Array.from({ length: maxPage }, (_, i) => i + 1);
+  }
+  const items = [1];
+  const start = Math.max(2, page - 1);
+  const end = Math.min(maxPage - 1, page + 1);
+  if (start > 2) items.push('…');
+  for (let i = start; i <= end; i += 1) items.push(i);
+  if (end < maxPage - 1) items.push('…');
+  items.push(maxPage);
+  return items;
+}
+
 function Pager({ page, total, pageSize, onPage }) {
   const maxPage = Math.max(1, Math.ceil(total / pageSize) || 1);
+  const items = buildPageItems(page, maxPage);
+  const [goto, setGoto] = useState(String(page));
+
+  useEffect(() => {
+    setGoto(String(page));
+  }, [page]);
+
+  function submitGoto(e) {
+    e.preventDefault();
+    const next = Math.min(maxPage, Math.max(1, Number(goto) || 1));
+    onPage(next);
+  }
+
   return (
-    <div className="row-actions">
-      <button type="button" className="small-action" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button>
-      <button type="button" className="small-action" disabled={page >= maxPage} onClick={() => onPage(page + 1)}>Next</button>
+    <div className="enr-pager-nav" role="navigation" aria-label="Pagination">
+      <button type="button" className="enr-pager-btn" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+        Previous
+      </button>
+      {items.map((item, idx) => (
+        item === '…' ? (
+          <span key={`e-${idx}`} className="enr-pager-ellipsis" aria-hidden="true">…</span>
+        ) : (
+          <button
+            key={item}
+            type="button"
+            className={`enr-pager-btn enr-pager-num${page === item ? ' is-active' : ''}`}
+            aria-current={page === item ? 'page' : undefined}
+            onClick={() => onPage(item)}
+          >
+            {item}
+          </button>
+        )
+      ))}
+      <button type="button" className="enr-pager-btn" disabled={page >= maxPage} onClick={() => onPage(page + 1)}>
+        Next
+      </button>
+      <form className="enr-goto" onSubmit={submitGoto}>
+        <label htmlFor="enr-goto-page">Go to</label>
+        <input
+          id="enr-goto-page"
+          type="number"
+          min={1}
+          max={maxPage}
+          value={goto}
+          onChange={e => setGoto(e.target.value)}
+          aria-label="Go to page"
+        />
+      </form>
     </div>
   );
 }

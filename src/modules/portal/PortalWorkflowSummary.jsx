@@ -110,7 +110,7 @@ export default function PortalWorkflowSummary() {
                   {data.items.map((row) => (
                     <tr key={row.id}>
                       <td>
-                        <Link to={`/enrollments?id=${row.id}`}>{row.applicationNo}</Link>
+                        <Link to={`/enrollments?activity=${row.id}`}>{row.applicationNo}</Link>
                       </td>
                       <td>{row.organizationName || '—'}</td>
                       <td>{row.providerName || '—'}</td>

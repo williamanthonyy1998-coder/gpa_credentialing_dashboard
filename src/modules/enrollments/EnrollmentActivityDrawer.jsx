@@ -102,21 +102,50 @@ export default function EnrollmentActivityDrawer({
     setLoading(true);
     setError('');
     try {
-      const [detailRes, activityRes, approvalRes] = await Promise.all([
-        api.get(`/enrollments/${enrollmentId}`),
-        api.get(`/enrollments/${enrollmentId}/activities`),
-        api.get(`/enrollments/${enrollmentId}/approval`)
+      // Detail + timeline are required. Approval is best-effort so a missing/empty
+      // approval record never blanks the whole activity drawer.
+      const reqOpts = { timeout: 60000 };
+      const [detailRes, activityRes] = await Promise.all([
+        api.get(`/enrollments/${enrollmentId}`, reqOpts),
+        api.get(`/enrollments/${enrollmentId}/activities`, reqOpts)
       ]);
       setEnrollment(detailRes.data);
       setStatusDraft(detailRes.data.status);
-      setActivities(activityRes.data?.data || []);
-      setApproval(approvalRes.data?.details || null);
-      setApprovalForm(emptyApprovalForm(approvalRes.data?.details));
-      setApprovalDocs(approvalRes.data?.documents || []);
-      setShowApproval(APPROVAL_VISIBLE.has(detailRes.data.status) || Boolean(approvalRes.data?.details?.id));
+      setActivities(Array.isArray(activityRes.data?.data) ? activityRes.data.data : []);
+
+      try {
+        const approvalRes = await api.get(`/enrollments/${enrollmentId}/approval`, reqOpts);
+        setApproval(approvalRes.data?.details || null);
+        setApprovalForm(emptyApprovalForm(approvalRes.data?.details));
+        setApprovalDocs(approvalRes.data?.documents || []);
+        setShowApproval(APPROVAL_VISIBLE.has(detailRes.data.status) || Boolean(approvalRes.data?.details?.id));
+      } catch {
+        setApproval(null);
+        setApprovalForm(emptyApprovalForm());
+        setApprovalDocs([]);
+        setShowApproval(APPROVAL_VISIBLE.has(detailRes.data.status));
+      }
+
       await api.post(`/enrollments/${enrollmentId}/activities/read`).catch(() => {});
     } catch (e) {
-      setError(e.response?.data?.error || 'Could not load enrollment activity.');
+      const status = e.response?.status;
+      const apiError = e.response?.data?.error;
+      if (status === 404) {
+        setError(apiError || 'Enrollment not found. It may have been removed or the link is outdated.');
+      } else if (e.code === 'ECONNABORTED') {
+        setError('Enrollment activity timed out. Please retry.');
+      } else {
+        setError(apiError || 'Could not load enrollment activity.');
+      }
+      if (import.meta.env.DEV) {
+        // eslint-disable-next-line no-console
+        console.error('[EnrollmentActivityDrawer] load failed', {
+          enrollmentId,
+          status,
+          apiError,
+          message: e.message
+        });
+      }
     } finally {
       setLoading(false);
     }
@@ -231,14 +260,47 @@ export default function EnrollmentActivityDrawer({
     setSavingStatus(true);
     setError('');
     try {
-      const r = await api.patch(`/enrollments/${enrollmentId}`, { status: statusDraft });
+      // Lifecycle transitions use dedicated endpoints — not unrestricted status PATCH.
+      const map = {
+        PREPARING: 'prepare',
+        READY_TO_SUBMIT: 'ready',
+        SUBMITTED: 'submit',
+        ACKNOWLEDGED: 'acknowledge',
+        PAYER_REVIEW: 'payer-review',
+        ADDITIONAL_INFORMATION_NEEDED: 'request-information',
+        APPROVED: 'approve',
+        EFFECTIVE: 'effective',
+        DENIED: 'reject',
+        TERMINATED: 'terminate'
+      };
+      const action = map[statusDraft];
+      if (!action) throw new Error(`Unsupported transition to ${statusDraft}`);
+      const payload = {};
+      if (action === 'submit') {
+        payload.submittedAt = new Date().toISOString();
+        payload.notes = 'Submission recorded from enrollment activity';
+      }
+      if (action === 'request-information') {
+        payload.reason = 'Additional information requested from enrollment activity';
+      }
+      if (action === 'reject' || action === 'terminate') {
+        payload.reason = `${statusDraft} recorded from enrollment activity`;
+      }
+      if (action === 'effective') {
+        payload.effectiveAt = new Date().toISOString().slice(0, 10);
+      }
+      if (action === 'approve') {
+        payload.notes = 'Approval recorded from enrollment activity';
+      }
+      const r = await api.post(`/enrollments/${enrollmentId}/${action}`, payload, { timeout: 60000 });
       setEnrollment(prev => ({ ...prev, ...r.data }));
+      setStatusDraft(r.data.status);
       setShowApproval(APPROVAL_VISIBLE.has(r.data.status) || showApproval);
-      const activityRes = await api.get(`/enrollments/${enrollmentId}/activities`);
+      const activityRes = await api.get(`/enrollments/${enrollmentId}/activities`, { timeout: 60000 });
       setActivities(activityRes.data?.data || []);
       refreshEnrollmentSideEffects(r.data);
     } catch (err) {
-      setError(err.response?.data?.error || 'Could not update status.');
+      setError(err.response?.data?.error || err.message || 'Could not update status.');
       setStatusDraft(enrollment.status);
     } finally {
       setSavingStatus(false);

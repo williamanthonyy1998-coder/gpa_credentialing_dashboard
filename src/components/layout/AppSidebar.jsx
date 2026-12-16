@@ -4,23 +4,8 @@ import {
   Activity, Building2, Calendar, CheckSquare, ChevronLeft, ChevronRight, ClipboardCheck, CreditCard, Crown, FileText,
   FolderOpen, Gauge, Inbox, Landmark, MapPin, Plus, Settings, ShieldCheck, Stethoscope, Users
 } from 'lucide-react';
-import { organizationSections } from '../../config/resources';
-import { resolveIcon } from './icons';
 import { useShell } from './ShellContext';
 import { readStoredJson } from '../../utils/storage';
-
-const WORKSPACE_LINKS = [
-  { to: '/', label: 'Overview', icon: Gauge, end: true },
-  { to: '/clients', label: 'Client accounts', icon: Building2 },
-  { to: '/organizations', label: 'Directory', icon: FolderOpen },
-  { to: '/cases', label: 'Credentialing', icon: ClipboardCheck },
-  { to: '/enrollments', label: 'Enrollments', icon: CreditCard },
-  { to: '/intake', label: 'Intake', icon: Inbox },
-  { to: '/tasks', label: 'Tasks', icon: CheckSquare },
-  { to: '/automation', label: 'Workflow Automation', icon: Activity },
-  { to: '/employees', label: 'Employees & HR', icon: Users },
-  { to: '/audit', label: 'Activity & Audit', icon: Activity }
-];
 
 const PORTAL_LINKS = [
   { to: '/portal', label: 'Portal overview', icon: Gauge, end: true },
@@ -29,7 +14,7 @@ const PORTAL_LINKS = [
   { to: '/portal/organizations', label: 'Organizations', icon: Landmark },
   { to: '/portal/provider-intakes', label: 'Provider intakes', icon: Inbox },
   { to: '/portal/workflow', label: 'Enrollment workflow', icon: CreditCard },
-  { to: '/organizations', label: 'Full directory', icon: FolderOpen },
+  { to: '/practices', label: 'Full directory', icon: FolderOpen },
   { to: '/credentials', label: 'Credentials', icon: FileText },
   { to: '/enrollments', label: 'Enrollments', icon: CreditCard }
 ];
@@ -41,12 +26,11 @@ const PROVIDER_PORTAL_LINKS = [
 
 const CLIENT_MGMT_LINKS = [
   { to: '/clients', label: 'All clients', icon: Building2, end: true },
-  { to: '/organizations', label: 'Directory', icon: FolderOpen },
+  { to: '/practices', label: 'Directory', icon: FolderOpen },
   { to: '/audit', label: 'Audit Log', icon: Activity }
 ];
 
 const DIRECTORY_LINKS = [
-  { to: '/organizations', label: 'Organizations', icon: Building2 },
   { to: '/practices', label: 'Practices', icon: Landmark },
   { to: '/facilities', label: 'Facilities', icon: MapPin },
   { to: '/providers', label: 'Providers', icon: Stethoscope },
@@ -113,47 +97,6 @@ function NavBlock({ caption, links }) {
         })}
       </nav>
     </div>
-  );
-}
-
-function OrgWorkspaceNav({ orgId }) {
-  const { secondarySidebarCollapsed } = useShell();
-
-  return (
-    <>
-      <NavBlock caption="DIRECTORY" links={DIRECTORY_LINKS.slice(0, 4)} />
-      <div className="dir-side-block">
-        <div className="dir-side-caption">ORGANIZATION</div>
-        <nav className="ctx-nav-list" aria-label="Organization sections">
-          {organizationSections.map(item => {
-            const Icon = resolveIcon(item.icon);
-            return (
-              <NavLink
-                key={item.key}
-                to={`/organizations/${orgId}/${item.key}`}
-                className={({ isActive }) => `ctx-nav-link ${isActive ? 'active' : ''}`}
-                title={item.label}
-                aria-label={item.label}
-              >
-                <Icon size={15} strokeWidth={1.75} aria-hidden="true" />
-                <span className="ctx-nav-label">{item.label}</span>
-              </NavLink>
-            );
-          })}
-        </nav>
-        <div className="dir-side-back">
-          <NavLink
-            to="/organizations"
-            className="ctx-nav-link"
-            title={secondarySidebarCollapsed ? 'All organizations' : undefined}
-            aria-label="All organizations"
-          >
-            <Building2 size={15} strokeWidth={1.75} aria-hidden="true" />
-            <span className="ctx-nav-label">All organizations</span>
-          </NavLink>
-        </div>
-      </div>
-    </>
   );
 }
 

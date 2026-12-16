@@ -1,9 +1,8 @@
 export const menu = [
   { label: 'Dashboard', path: '/', icon: 'Gauge' },
-  { label: 'Organizations', path: '/organizations', icon: 'Building2' },
   { label: 'Practices', path: '/practices', icon: 'Landmark' },
-  { label: 'Providers', path: '/providers', icon: 'Stethoscope' },
   { label: 'Facilities', path: '/facilities', icon: 'MapPin' },
+  { label: 'Providers', path: '/providers', icon: 'Stethoscope' },
   { label: 'Payers', path: '/payers', icon: 'ShieldCheck' },
   { label: 'Payer Enrollment', path: '/enrollments', icon: 'CreditCard' },
   { label: 'Revalidation & Renewals', path: '/revalidation-ops', icon: 'ClipboardCheck' },
@@ -39,7 +38,6 @@ export const config = {
     title: 'Practices', singular: 'Practice', resource: 'practices',
     search: 'Search practice or NPI',
     fields: [
-      ['organizationId', 'Organization', 'relation', 'organizations', true],
       ['name', 'Practice Name', 'text', true], ['legalName', 'Legal Business Name', 'text'],
       ['npi', 'NPI', 'text'], ['taxId', 'Tax ID', 'text'], ['dba', 'DBA', 'text'],
       ['taxonomyCode', 'Taxonomy Code', 'text'], ['establishedAt', 'Established Date', 'date'],
@@ -49,15 +47,14 @@ export const config = {
     ],
     columns: [
       ['name', 'Practice'], ['legalName', 'Legal name'], ['npi', 'NPI'], ['taxId', 'Tax ID'],
-      ['organization.legalName', 'Organization'], ['status', 'Status']
+      ['status', 'Status']
     ]
   },
   facilities: {
     title: 'Facilities', singular: 'Facility', resource: 'facilities',
     search: 'Search facilities',
     fields: [
-      ['organizationId', 'Organization', 'relation', 'organizations'],
-      ['practiceId', 'Practice', 'relation', 'practices'],
+      ['practiceId', 'Practice', 'relation', 'practices', true],
       ['name', 'Facility Name', 'text', true], ['npi', 'NPI', 'text'],
       ['contactName', 'Contact Person', 'text'], ['contactTitle', 'Contact Title', 'text'],
       ['phone', 'Phone', 'text'], ['fax', 'Fax', 'text'], ['email', 'Email', 'email'],
@@ -65,7 +62,7 @@ export const config = {
     ],
     columns: [
       ['name', 'Facility'], ['npi', 'NPI'], ['practice.name', 'Practice'],
-      ['organization.legalName', 'Organization'], ['contactName', 'Contact'], ['status', 'Status']
+      ['contactName', 'Contact'], ['status', 'Status']
     ]
   },
   providers: {
@@ -135,7 +132,6 @@ export const config = {
       ['originalName', 'Original File Name', 'text'], ['issuedAt', 'Issue Date', 'date'],
       ['expiresAt', 'Expiry Date', 'date'],
       ['providerId', 'Provider', 'relation', 'providers'],
-      ['organizationId', 'Organization', 'relation', 'organizations'],
       ['practiceId', 'Practice', 'relation', 'practices'],
       ['facilityId', 'Facility', 'relation', 'facilities'],
       ['notes', 'Notes', 'textarea']
